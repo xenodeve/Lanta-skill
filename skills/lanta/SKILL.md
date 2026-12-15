@@ -933,9 +933,9 @@ Say them to the researcher in plain words:
 **Out of memory or out of time?** `R 'sacct -j <id> -o JobID,State,ExitCode,MaxRSS,ReqMem,Elapsed -P'` (read: works; the
 `MaxRSS` is on the `.batch` line). `TIMEOUT` with `Elapsed` = `-t` → time; `OUT_OF_MEMORY`, or `MaxRSS` close to `ReqMem` →
 host memory: ask for more with `--mem=<n>G` or more `-c` (on `gpu`, memory is billed too, section 3). Default memory:
-7,600 MB per CPU on `gpu` (so `-c 16` = 121,600 MB, read); a `gpu-limited` job with `-c 16` got `ReqMem` 124000M (read), so
-that partition's per-CPU default may differ: (unknown), settle with
-`scontrol show partition gpu-limited | grep -o 'DefMemPerCPU=[0-9]*'` (nothing printed → `scontrol show config | grep -i DefMemPerCPU`).
+7,600 MB per CPU on `gpu` (so `-c 16` = 121,600 MB, read); `gpu-limited` has the same `DefMemPerCPU=7600` (read 2026-12-15 with
+`scontrol show partition gpu-limited`); one `gpu-limited` job with `-c 16` showed `ReqMem` 124000M in `sacct` (read; the
+small difference is not explained — check `sacct -o ReqMem` for your own job).
 GPU memory is separate: 40 GB per A100 (read).
 
 **The time limit is exact; checkpoint across it.** `OverTimeLimit` is 0 and `KillWait` 30 s (read): at `-t` the job gets
@@ -1111,4 +1111,14 @@ who needs one of these asks their PI.
 
 ## 10. Acknowledging ThaiSC
 
-TODO-ACK
+**No official acknowledgement sentence was found** (checked 2026-12-15: thaisc.io home pages in English and Thai, and
+"Service Policy", which lists only a fee-based Slurm service, a "Privacy Policy" and "Terms and Conditions for the Use of
+NSTDA's Computing Resource Services"; the Terms page itself was not read, and the Confluence guide was not searchable from
+outside). So:
+
+- Before the researcher publishes, ask them to check the Terms and Conditions they accepted when joining, or ask ThaiSC
+  support (`thaisc-support@nstda.or.th`) for the required wording. Do not present any sentence as ThaiSC's official text.
+- Until then, a neutral sentence the researcher may adapt (ours, not ThaiSC's): "The authors acknowledge the NSTDA
+  Supercomputer Center (ThaiSC) for providing computing resources on the LANTA supercomputer (project `<project>`)."
+  Thai: "ขอขอบคุณศูนย์ทรัพยากรคอมพิวเตอร์เพื่อการคำนวณขั้นสูง (ThaiSC) สวทช. ที่สนับสนุนทรัพยากรการคำนวณบนซูเปอร์คอมพิวเตอร์ LANTA (โครงการ `<project>`)"
+- Record the job ids and SHr used per result (the ledger) so the researcher can report usage if the project asks.
