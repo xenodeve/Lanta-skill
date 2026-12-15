@@ -1,0 +1,22 @@
+# Add these blocks to ~/.ssh/config (on Windows: C:\Users\<you>\.ssh\config). Replace <user> with your LANTA username.
+# List both names in each Host line: a "Host lanta" block does not apply when the full name is typed.
+
+Host lanta lanta.nstda.or.th
+    HostName lanta.nstda.or.th
+    User <user>
+    ServerAliveInterval 60
+
+# The transfer node: large uploads and downloads (anything over 5 minutes). Its own login, its own OTP.
+Host lanta-transfer transfer.lanta.nstda.or.th
+    HostName transfer.lanta.nstda.or.th
+    User <user>
+    ServerAliveInterval 60
+
+# Windows / Git Bash: NO ControlMaster lines. Git Bash's OpenSSH cannot pass sessions to a master
+# ("mux_client_request_session: read from master failed: Connection reset by peer"); use lanta.sh instead.
+#
+# macOS / Linux only (NOT tested on LANTA as of 2026-12-15): ssh can share one login between commands.
+# Uncomment inside both blocks above, then `mkdir -p ~/.ssh/cm && chmod 700 ~/.ssh/cm`:
+#    ControlMaster auto
+#    ControlPath ~/.ssh/cm/%r@%h:%p
+#    ControlPersist 4h

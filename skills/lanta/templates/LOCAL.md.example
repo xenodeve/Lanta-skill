@@ -1,0 +1,24 @@
+# LANTA: local setup on this machine
+
+Copy to `~/.lanta/LOCAL.md` and fill in. This file stays on this machine: never copy it into a repository, an issue,
+a commit or a log. The agent reads it at the start of every LANTA session.
+
+| What | Value |
+|---|---|
+| LANTA username | `<user>` |
+| Project (Slurm account, `-A`) | `<project>` (e.g. `lt200xxx`; `sbalance` shows it) |
+| Project directory | `/project/<project-dir>` (as `myquota` shows it) |
+| My sub-folder in the project | `/project/<project-dir>/<my-folder>` |
+| Who approves SHr spending | `<approver>` (by default the person who owns the allocation) |
+| Password file | `~/.lanta.env` (filled by me; the agent never opens it) |
+| ssh config entries | `lanta`, `lanta-transfer` |
+| Helper scripts | `~/.lanta/lanta.sh` (connect / run / status / close), `~/.lanta/askpass.sh` |
+| Free-submit guard on LANTA | `/project/<project-dir>/bin/free-sbatch` |
+| Ledger on LANTA | `/project/<project-dir>/ledger.tsv` |
+| Local job log for me | `lanta-log.md` in my project folder |
+| Operating system here | Windows + Git Bash / macOS / Linux |
+| Connection method | persistent shell (`lanta.sh`) / ControlMaster (macOS, Linux) |
+
+## Notes
+
+- Anything special about this setup (a second account, a shared allocation and how it is split, ...).
