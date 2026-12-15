@@ -108,6 +108,16 @@ output and spends another login (and Authenticator code). Before every `connect`
 - **`gcc-native-mixed/<v>` cannot be loaded after `module purge`** (job 6808018 failed on it): use `gcc-native/<v>`.
 - An example code (`123456`) was once written to `~/.lanta/otp` before ssh had started; a stale code file then answers the
   next login with a wrong code. Delete a stale `~/.lanta/otp` before `connect` (the helper should).
+- **Sending a file through `run` in chunks lost the last chunk** (2026-12-15): `fold -w N file.b64 | while read line` skipped
+  the last line because it had no final newline, and the checksum on LANTA failed. Read with
+  `while IFS= read -r line || [ -n "$line" ]`, or add a newline first, and always check `sha256sum -c` on LANTA before using the file.
+- **A guard script in the project's `bin/` was "not found"** (2026-12-15): the persistent shell does not have the project
+  `bin/` on `PATH`. Call it by its full path (`/project/<project-dir>/bin/free-sbatch`). `command -v` can mislead when you
+  read its output next to other lines, so check with `type <name>`.
+- **Never `set -e` in the persistent shell**: one failing command would end the session (a new login and code). Use
+  `set -e` only inside `bash -c '...'` or a script.
+- **`sbatch --test-only` start times are upper bounds**: on 2026-12-15 it said 04:22 and 00:11 for two free jobs, and both
+  started at once. Do not tell a researcher to wait that long; submit and watch `squeue`.
 - On Windows, `ln -s` from Git Bash makes a copy, not a link; to link a skill folder use a junction made from PowerShell
   (`New-Item -ItemType Junction`).
 
