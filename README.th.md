@@ -72,7 +72,7 @@ skill สำหรับ AI coding agent (Claude Code, Codex หรือตั�
 | `skills/lanta/SKILL.md` | ตัว skill: กฎ การตั้งค่า งานที่ใช้บ่อย ข้อมูลเครื่อง วิธีคิดเงิน และข้อผิดพลาดที่เคยเจอมาแล้ว |
 | `skills/lanta/reference-official-guide.md` | คู่มือทางการฉบับย่อ (ภาษาอังกฤษ) พร้อมผลเช็กกับระบบจริงทีละข้อ |
 | `skills/lanta/templates/` | `lanta.sh` กับ `askpass.sh` (login ครั้งเดียวต่อรอบ), `ssh_config.example`, `LOCAL.md.example`, `free-sbatch` (ส่งงานได้เฉพาะ partition ฟรี), `job-gpu-limited.sbatch`, `ledger.tsv.example` |
-| `docs/linux-cheatsheet.th.md` | สรุปคำสั่งที่ agent ใช้ เป็นภาษาไทย สั้น ๆ |
+| `skills/lanta/linux-cheatsheet.th.md` | สรุปคำสั่งที่ agent ใช้ เป็นภาษาไทย สั้น ๆ |
 
 ## ข้อมูลเปลี่ยนได้
 

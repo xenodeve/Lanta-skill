@@ -53,7 +53,7 @@ Most LANTA users are researchers in their own field, not Linux administrators. Y
   project has left; I will shorten its time limit."
 - **After every job, report in plain words:** what ran, on which partition, how long it took, the SHr it spent (0 on a free
   partition, checked with `sbalance`), and where the results are (path on LANTA and, if copied back, on their computer).
-- **Offer to explain.** Any command may be explained on request; point to `docs/linux-cheatsheet.th.md` of the Lanta-skill
+- **Offer to explain.** Any command may be explained on request; point to `linux-cheatsheet.th.md` (next to this file) of the Lanta-skill
   repository if they want to learn the basics (it is not installed with the skill).
 - **Keep a log for them**: `lanta-log.md` in their project folder (ask once where), one line per job:
   `| date | job id | partition | what it was for | time | SHr | result / where |`, plus a line for each SHr approval they gave.

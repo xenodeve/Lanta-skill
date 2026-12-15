@@ -76,7 +76,7 @@ session starts with "connect to LANTA", and the only thing you type is the OTP, 
 | `skills/lanta/SKILL.md` | The skill: rules, setup, common tasks, machine facts, billing, the mistakes already met |
 | `skills/lanta/reference-official-guide.md` | The official user guide, condensed, with a live check of each statement |
 | `skills/lanta/templates/` | `lanta.sh` and `askpass.sh` (one login per session), `ssh_config.example`, `LOCAL.md.example`, `free-sbatch` (submit only to a free partition), `job-gpu-limited.sbatch`, `ledger.tsv.example` |
-| `docs/linux-cheatsheet.th.md` | A short Thai cheat sheet of the commands the agent uses |
+| `skills/lanta/linux-cheatsheet.th.md` | A short Thai cheat sheet of the commands the agent uses |
 
 ## Facts change
 
