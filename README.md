@@ -106,8 +106,10 @@ skill สำหรับ AI coding agent (Claude Code, Codex หรือ agent 
 | ไฟล์ | คืออะไร |
 |---|---|
 | `skills/lanta/SKILL.md` | ตัว skill (ภาษาอังกฤษ เพราะเป็นคำสั่งให้ agent อ่าน): กฎ การตั้งค่า งานที่ใช้บ่อย ข้อมูลเครื่อง วิธีคิด SHr และข้อผิดพลาดที่เคยเจอมาแล้ว |
+| `skills/lanta/guide/` | คู่มือทางการแยกตามบท (ภาษาไทยเป็นหลัก) ทุกหน้ามีที่มา วันที่อ่าน ป้ายบอกว่าอ่านสดแล้วหรือยัง และบรรทัด `verify:` ไว้เช็กกับระบบจริง |
+| `skills/lanta/coverage.md` | รายการหน้าคู่มือทางการทุกหน้า (139 หน้า) ว่า skill ครอบคลุมตรงไหน สถานะ และคำสั่งเช็กซ้ำ |
 | `skills/lanta/reference-official-guide.md` | คู่มือทางการฉบับย่อ (ภาษาอังกฤษ) พร้อมผลเช็กกับระบบจริงทีละข้อ |
-| `skills/lanta/templates/` | `lanta.sh` กับ `askpass.sh` (login ครั้งเดียวต่อรอบ), `ssh_config.example`, `LOCAL.md.example`, `free-sbatch` (ส่งงานได้เฉพาะ partition ฟรี), `job-gpu-limited.sbatch`, `ledger.tsv.example` |
+| `skills/lanta/templates/` | `lanta.sh` กับ `askpass.sh` (login ครั้งเดียวต่อรอบ), `ssh_config.example`, `LOCAL.md.example`, `free-sbatch` (ส่งงานได้เฉพาะ partition ฟรี), `job-gpu-limited.sbatch`, `ledger.tsv.example`, `lanta-facts-check.sh` (อ่านค่าเวอร์ชันและขีดจำกัดสด ๆ เทียบกับที่ skill จดไว้ ไม่แก้อะไรและไม่ใช้ SHr) |
 | `skills/lanta/linux-cheatsheet.th.md` | สรุปคำสั่งที่ agent ใช้บ่อย เป็นภาษาไทยสั้น ๆ |
 
 ## ข้อมูลเปลี่ยนได้

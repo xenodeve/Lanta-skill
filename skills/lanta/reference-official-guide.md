@@ -1,8 +1,9 @@
 # LANTA official user guide: practical reference
 
 Source: ThaiSC's public LANTA user guide, the Confluence space `LANTA` (https://thaisc.atlassian.net/wiki/spaces/LANTA;
-entry point http://thaisc.io/en/docs). This file is a **condensed paraphrase** of its 72 pages (read in full through the
-Confluence REST API on 2026-12-15), not a copy and not an official ThaiSC document. Thai pages (Apptainer series, VS Code login)
+entry point http://thaisc.io/en/docs). This file is a **condensed paraphrase** of 72 of its pages (read in full through the
+Confluence REST API on 2026-12-15; the space holds 124 pages, all listed in [`coverage.md`](coverage.md) with the chapter files of
+[`guide/`](guide/README.md)), not a copy and not an official ThaiSC document. Thai pages (Apptainer series, VS Code login)
 are translated. Commands and options are quoted as the pages write them. Where a topic is absent the file says "not stated in
 the guide". Notes marked (inference) are the reader's, not the guide's.
 Every checkable statement was then checked on the live system, read-only, on **2026-12-15**; those checks are the
@@ -378,7 +379,8 @@ Why: the node GPU driver is old. "June 2025: NVIDIA driver version on LANTA is c
 UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12070). ...
 False
 ```
-> Live check 2026-12-15: OUTDATED — the frontend's node-image packages are `cuda-drivers-580.65.06-1` and `nvidia-compute-G06-580.65.06-1` (native CUDA 13.0), not 565.57.01. The driver actually running on a GPU node is not checkable from the frontend. (inference: with 580.65.06 a cu130 build would need no cuda-compat; cuda-compat/13.3 would still be needed for CUDA > 13.0.)
+> Live check 2026-12-15: OUTDATED — the frontend's node-image packages are `cuda-drivers-580.65.06-1` and `nvidia-compute-G06-580.65.06-1` (native CUDA 13.0), not 565.57.01. The driver actually running on a GPU node is not checkable from the frontend. (inference: cuda-compat/13.3 would still be needed for CUDA > 13.0.)
+> Live check 2026-12-15 (jobs 6807771, 6809226 on `gpu-limited`): the GPU node runs driver **580.65.06** (`nvidia-smi` in the job), and torch `2.13.0+cu130` ran with CUDA available and **no cuda-compat module loaded** (the shared env `/project/common/LLM/env/hf_trl_cu130`; `module purge`, `Miniforge3/25.3.0-3` only). So a cu130 build needs no cuda-compat on today's driver.
 Steps from the page:
 ```bash
 ml av cuda-compat                         # cuda-compat/13.0   cuda-compat/13.3 (D)   (default is 13.3 if no version given)
@@ -753,7 +755,7 @@ scancel 368875_3                    # one task
 scancel 368875_[1-3]                # a range
 scancel 368875                      # the whole array
 ```
-"The minimum index value is zero and the maximum value is a Slurm configuration parameter (i.e. 1001 on Lanta)." All tasks use the same resources as the `#SBATCH` lines. `myqueue` lists `<JOBID>_1 ... <JOBID>_5`. The page's batch-of-files example: `--array=1-10`, `SIZE=50`, `IDXBEG=$(( SLURM_ARRAY_TASK_ID * SIZE ))`, `sed -n ${IDX}p files.txt`. (The page's example header has a typo `#SBATCH -j test`; `-J` is the job-name option.)
+"The minimum index value is zero and the maximum value is a Slurm configuration parameter (i.e. 1001 on Lanta)." All tasks use the same resources as the `#SBATCH` lines. `myqueue` lists `<JOBID>_1 ... <JOBID>_5`. The page's batch-of-files example: `--array=1-10`, `SIZE=50`, `IDXBEG=$(( SLURM_ARRAY_TASK_ID * SIZE ))`, `sed -n ${IDX}p files.txt`. (The page's example header has a typo `#SBATCH -j test`; `-J` is the job-name option.) (inference) The page's arithmetic is off: 10 tasks x 50 files with `IDXBEG=ID*SIZE` covers lines 50-549, not the 20 x 50 it describes; the corrected form is in `guide/slurm-jobs.md` (`--array=1-20`, `IDXBEG=$(( (SLURM_ARRAY_TASK_ID-1)*SIZE+1 ))`). Its `>> output.txt` makes concurrent tasks interleave in one file: write one file per task (`%A_%a`).
 > Live check 2026-12-15: confirmed — `MaxArraySize = 1001` (Slurm meaning: indices 0..1000).
 
 Source: https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/313032705
@@ -966,7 +968,7 @@ wget [url]
 # rsync: do NOT use -a
 rsync -rvz [source] [username]@transfer.lanta.nstda.or.th:[PATH]
 ```
-- rsync reason: "LANTA using sticky bit to preserve group owner in the project directory. Using `rsync -a` will preserve original permission which not suitable for LANTA setting resulting in either permission denied or disk quota exceeded error."
+- rsync reason: "LANTA using sticky bit to preserve group owner in the project directory. Using `rsync -a` will preserve original permission which not suitable for LANTA setting resulting in either permission denied or disk quota exceeded error." (inference) Live, the project folders show **SetGID** (`drwxrws---`), not the sticky bit: the page's word is loose, its advice (`-rvz`, never `-a`) stands.
 - FileZilla, WinSCP, rclone, Globus, `sftp` command usage: not described (the policy only names "a sftp server" generically; MobaXterm's SFTP is the only GUI described).
 - Each scp/ssh/sftp login takes password + 2FA code (no key bypass is documented in this guide space; see SKILL.md 6g, "SSH keys"), so many small scp calls need an Authenticator code each.
 > Live check 2026-12-15 (section 7): not checkable from the frontend (no transfer-node login at the time; the transfer name does not resolve inside the cluster, only publicly). Later the same day one `scp` to the transfer node worked: its own password + Authenticator code, host keys equal to the frontend's, ~13 MB/s for a 3.5 GB file.

@@ -310,7 +310,9 @@ Do these in order with the researcher, saying what each step is for. Never overw
 - **A forgotten or expired password**: reset through ThaiSC support, `thaisc-support@nstda.or.th`, up to 2 working days
   (guide §9.5); a self-service reset page is not stated in the guide (unknown: ask support). The portal password is a
   separate one (guide §1.1).
-- **The very first login must be by hand**, because LANTA forces a password change on it, which no script can answer.
+- **The very first login must be by hand**, because LANTA forces a password change on it (`Current password:`, `New password:`,
+  `Retype new password:`, guide p.394559489), which no script may answer: `askpass.sh` answers every prompt containing "pass"
+  with the stored password, so it would set the old password as the new one (ours).
   Tell them to open a terminal (Windows: "Git Bash"; macOS: "Terminal") and type `ssh <user>@lanta.nstda.or.th`, then the
   password, the 6-digit code, and the new password twice (guide §1.3). Ask them whether this is done. Before they type the
   password the first time, ssh shows the host key fingerprint and asks `yes/no`: see section 6g, "Security".
@@ -775,6 +777,10 @@ download (a 4-bit 27B GGUF is ~15 GB; bf16 checkpoints of large models are 50-60
   `module purge` (then `module reset` restores the login set). Start a job script with `module purge` and load the same
   versions you built with (guide §2.1). Do not put module or search paths in `~/.bashrc` ("could lead to internal
   conflicts", guide §2.1).
+- The toolchain modules `cpeGNU` / `cpeCray` / `cpeIntel` go up to 25.03 although the default CPE is 26.03: never write a
+  `cpeXXX/26.03` (guide p.383582209; verify: `module -t avail cpeGNU cpeCray cpeIntel`).
+- **Licensed software** (VASP, Gaussian, Amber): access is requested by the project's PI only, by email to ThaiSC support,
+  with the evidence each vendor needs (guide p.307986433; guide/modules-software.md); a member cannot ask on the PI's behalf.
 - Own builds as modules: the guide's EasyBuild "localmod" recipe, `--parallel` below 8 on the frontend (guide §2.8). The
   default EasyBuild is now 5.2.0; the guide says only 4.7.0 knew the `cpeXXX` toolchains (load it by version).
 - Runtime settings the guide uses in jobs (guide §2.7): `export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}`; `ulimit -s unlimited`
@@ -798,7 +804,9 @@ download (a 4-bit 27B GGUF is ~15 GB; bf16 checkpoints of large models are 50-60
   changed) and re-check what your jobs load. **Update Notice #2/2026** (guide p.1817706497; effective 16 Oct 2026 19:30):
   Slurm 25.05.4, Cray PE 26.03, CUDA driver 580.65.06 (all three match the live reads above); **`libfabric/1.22.0` removed**
   (ours: a job that loads it by name fails; load what `module avail libfabric` shows); `intel/2025.1` has known
-  issues; **`PrgEnv-nvidia` with a `cuda/12.X` module fails with a `libcudart.so.13` error** → in the job, after the module
+  issues (`cray-hdf5-parallel/1.14.3.5` fails with `PrgEnv-intel` + `intel/2025.1`; Intel MPI programs can fail with
+  `OFI fi_getinfo() failed`, fixed by `PrgEnv-intel/8.6.0`, `module -q swap libfabric/2.3.1 libfabric/1.15.2.0`,
+  `module unload cray-libsci`; guide/compilers-mpi.md); **`PrgEnv-nvidia` with a `cuda/12.X` module fails with a `libcudart.so.13` error** → in the job, after the module
   lines: `export LD_LIBRARY_PATH=$CRAY_LD_LIBRARY_PATH:${LD_LIBRARY_PATH}`; VASP builds need fixes listed on the page.
   Problems after a maintenance go to `thaisc-support@nstda.or.th` (section 8). **Update Notice #1/2025** (guide
   p.814219273): `--cpus-per-task` is passed on to `srun` (a pure-MPI `srun` step inside a job with `-c` > 1 needs `-c 1`),
@@ -1253,6 +1261,7 @@ was not seen on LANTA it is marked (Slurm) or (generic); the wording may differ 
 | `Permission denied (publickey,keyboard-interactive)` / `Permission denied, please try again.` (login) | wrong password or Authenticator code, or the code came late | **stop after one failure and ask**; find the cause without reading the password file (First-time setup, step 0) |
 | `[Errno 101] Network is unreachable` (conda) | a paid `defaults` / `anaconda` channel (guide §2.4), or you are on a node without internet | channels conda-forge / bioconda only; install on the frontend |
 | `Temporary failure in name resolution`, `ConnectionError`, `MaxRetryError` (in a job) | the job tried the internet (nodes have none) | stage files first; `HF_HUB_OFFLINE=1` |
+| `More processors requested than permitted` (an `srun` step inside a job) | since the 2025 update `--cpus-per-task` is passed on to `srun` (guide p.814219273) | give the pure-MPI step `srun -c 1 ...` |
 | `CANCELLED AT ... DUE TO TIME LIMIT` (Slurm, job log) | `TIMEOUT` | section 6e |
 | `oom_kill event` / `Out Of Memory` (Slurm, job log) | `OUT_OF_MEMORY` | section 6e |
 | `mux_client_request_session: read from master failed` (local) | ControlMaster on Git Bash | section 1, mistakes |

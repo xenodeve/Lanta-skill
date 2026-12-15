@@ -112,8 +112,10 @@ right then: it changes every 30 seconds, so a code left in the chat is already s
 | Path | What it is |
 |---|---|
 | `skills/lanta/SKILL.md` | The skill (in English, as it is written for the agent): rules, setup, common tasks, machine facts, billing, the mistakes already met |
+| `skills/lanta/guide/` | The official guide chapter by chapter (Thai first): every page with its source, date read, a tag saying whether it was read live, and `verify:` lines to re-check it |
+| `skills/lanta/coverage.md` | Every official page (139) with where the skill covers it, its status and a re-check command |
 | `skills/lanta/reference-official-guide.md` | The official user guide, condensed, with a live check of each statement |
-| `skills/lanta/templates/` | `lanta.sh` and `askpass.sh` (one login per session), `ssh_config.example`, `LOCAL.md.example`, `free-sbatch` (submit only to a free partition), `job-gpu-limited.sbatch`, `ledger.tsv.example` |
+| `skills/lanta/templates/` | `lanta.sh` and `askpass.sh` (one login per session), `ssh_config.example`, `LOCAL.md.example`, `free-sbatch` (submit only to a free partition), `job-gpu-limited.sbatch`, `ledger.tsv.example`, `lanta-facts-check.sh` (read-only: prints live versions and limits beside the recorded ones, no SHr) |
 | `skills/lanta/linux-cheatsheet.th.md` | A short Thai cheat sheet of the commands the agent uses |
 
 ## Facts change
