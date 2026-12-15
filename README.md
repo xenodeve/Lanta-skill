@@ -1,90 +1,88 @@
 # Lanta-skill
 
-[ภาษาไทย](README.th.md)
+[English](README.en.md)
 
-A skill for AI coding agents (Claude Code, Codex and similar) that lets a researcher drive their work on **LANTA**, the
-ThaiSC / NSTDA supercomputer, without having to know Linux, ssh or Slurm well. The agent types the commands and explains
-them; you decide what to run and type only what must be yours: your password (into a file on your own computer) and the
-6-digit OTP.
+skill สำหรับ AI coding agent (Claude Code, Codex หรือ agent อื่นที่ทำงานคล้ายกัน) ที่ช่วยให้นักวิจัยใช้ **LANTA**
+ซูเปอร์คอมพิวเตอร์ของ ThaiSC / สวทช. ได้ โดยไม่ต้องคล่อง Linux, ssh หรือ Slurm มาก่อน agent พิมพ์คำสั่งให้และอธิบายว่าแต่ละคำสั่งทำอะไร
+คุณแค่ตัดสินใจว่าจะรันอะไร แล้วพิมพ์เองเฉพาะสองอย่างที่ต้องเป็นของคุณจริง ๆ คือรหัสผ่าน (พิมพ์ลงไฟล์ในเครื่องคุณเอง) กับรหัส OTP 6 หลัก
 
-> **Unofficial.** This is not made or endorsed by ThaiSC. The official user guide is at
-> <http://thaisc.io/en/docs>. The machine and the user guide are by ThaiSC / NSTDA.
+> **ไม่ใช่ของทางการ** โปรเจกต์นี้ ThaiSC ไม่ได้ทำและไม่ได้รับรอง คู่มือผู้ใช้ทางการอยู่ที่ <http://thaisc.io/en/docs>
+> ตัวเครื่องและคู่มือผู้ใช้เป็นของ ThaiSC / สวทช.
 
-## Who it is for
+## เหมาะกับใคร
 
-Researchers in Thailand (and anyone else with a LANTA account) who use an AI coding agent and know little Linux: you have
-a LANTA account and a project, and you want to run your code on the A100 nodes without learning every command first.
+นักวิจัยในไทย (หรือใครก็ได้ที่มีบัญชี LANTA) ที่ใช้ AI coding agent อยู่แล้วแต่ไม่ค่อยคุ้นกับ Linux
+มีบัญชีและโปรเจกต์บน LANTA แล้ว อยากเอางานไปรันบนเครื่อง GPU A100 โดยไม่ต้องนั่งจำคำสั่งทีละตัวก่อน
 
-## What the agent will do for you
+## agent ทำอะไรให้ได้บ้าง
 
-- Set up your computer step by step (ssh config, a password file you fill yourself, a small helper for one login per session).
-- Run the commands on LANTA and tell you, in plain words (in Thai if you write Thai), what each one does.
-- Check your balance (SHr) and the queue with real commands, never estimates.
-- Upload your data and models, build your code, submit jobs to the **free** partitions, watch them, fetch the results.
-- Translate errors into what went wrong and what to do next.
-- Keep a short log of your jobs and the SHr they spent (`lanta-log.md` in your project).
+- ตั้งค่าเครื่องคุณให้ทีละขั้น ทั้ง ssh config, ไฟล์รหัสผ่านที่คุณกรอกเอง และสคริปต์เล็ก ๆ ที่ทำให้ login แค่ครั้งเดียวต่อรอบการทำงาน
+- รันคำสั่งบน LANTA แล้วอธิบายเป็นภาษาง่าย ๆ ว่าแต่ละคำสั่งทำอะไร (คุยภาษาไทยเป็นหลัก ถ้าคุณเขียนภาษาอื่นมา agent ก็ตอบภาษานั้น)
+- เช็กยอด SHr ที่เหลือกับคิวงานด้วยคำสั่งจริง ไม่กะตัวเลขเอาเอง
+- อัปโหลดข้อมูลกับโมเดล build โค้ด ส่งงานเข้า partition **ฟรี** คอยดูงาน แล้วดึงผลกลับมาให้
+- แปล error ให้ฟังว่าเกิดอะไรขึ้น และต้องทำอะไรต่อ
+- จดบันทึกสั้น ๆ ว่ารันงานอะไรไปบ้าง ใช้ SHr ไปเท่าไร (ไฟล์ `lanta-log.md` ในโฟลเดอร์งานของคุณ)
 
-## What it will never do
+## สิ่งที่ agent จะไม่ทำเด็ดขาด
 
-- **Spend SHr without your OK.** Jobs on free partitions go through a guard that re-checks, live, that the partition is
-  still free before every submit; a paid job waits for a yes from you (or your project's approver) for that job, with
-  the expected SHr.
-- **Ask for your password in the chat**, or read your password file. You type the password into the file yourself.
-- **Get around the OTP.** No passwordless keys, no stored codes. You type each OTP.
-- Delete or overwrite your files, cancel a running job or send data elsewhere without asking.
+- **ใช้ SHr ก่อนคุณอนุญาต** งานบน partition ฟรีต้องผ่านสคริปต์กันพลาด (`free-sbatch`) ที่เช็กกับระบบจริงทุกครั้งก่อนส่งว่า partition นั้นยังฟรีอยู่
+  ส่วนงานที่เสีย SHr agent จะรอให้คุณ (หรือคนที่อนุมัติงบของโปรเจกต์) ตอบตกลงเป็นงาน ๆ ไป พร้อมบอกว่าน่าจะใช้กี่ SHr
+- **ขอรหัสผ่านในแชต** หรือเปิดอ่านไฟล์รหัสผ่านของคุณ รหัสผ่านคุณพิมพ์ลงไฟล์เองเท่านั้น
+- **หาทางเลี่ยง OTP** ไม่ตั้ง key แบบไม่ต้องใส่รหัส ไม่เก็บรหัส OTP ไว้ใช้ซ้ำ คุณพิมพ์ OTP เองทุกครั้ง
+- ลบหรือเขียนทับไฟล์ ยกเลิกงานที่กำลังรัน หรือส่งข้อมูลออกไปที่อื่น โดยไม่ถามคุณก่อน
 
-## Install
+## ติดตั้ง
 
-The skill is the folder [`skills/lanta`](skills/lanta). Get this repository (`git clone https://github.com/xenodeve/Lanta-skill` or download the ZIP),
-then:
+ตัว skill คือโฟลเดอร์ [`skills/lanta`](skills/lanta) เริ่มจากเอา repo นี้ลงเครื่องก่อน กดปุ่ม **Code** สีเขียวบนหน้า GitHub ของ repo นี้
+แล้วเลือก Download ZIP หรือ copy URL ไปใช้กับ `git clone` ก็ได้ จากนั้นทำตามนี้
 
-**Claude Code** — copy or link the folder to `~/.claude/skills/lanta`.
+**Claude Code** ให้ copy หรือ link โฟลเดอร์ไปไว้ที่ `~/.claude/skills/lanta`
 
-- macOS / Linux:
+- macOS / Linux
   ```sh
   mkdir -p ~/.claude/skills
-  ln -s "$PWD/skills/lanta" ~/.claude/skills/lanta      # or: cp -r skills/lanta ~/.claude/skills/
+  ln -s "$PWD/skills/lanta" ~/.claude/skills/lanta      # หรือ cp -r skills/lanta ~/.claude/skills/
   ```
-- Windows (PowerShell; a junction, because `ln -s` in Git Bash makes a copy, not a link):
+- Windows ใช้ PowerShell สร้าง junction (`ln -s` ใน Git Bash จะ copy ไฟล์ไปเฉย ๆ ไม่ได้สร้าง link จริง)
   ```powershell
   New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
   New-Item -ItemType Junction -Path "$HOME\.claude\skills\lanta" -Target "$PWD\skills\lanta"
   ```
 
-**Codex and other agents that read `~/.agents/skills`** — the same, with `~/.agents/skills/lanta` as the target.
+**Codex หรือ agent อื่นที่อ่าน `~/.agents/skills`** ทำแบบเดียวกัน แค่เปลี่ยนปลายทางเป็น `~/.agents/skills/lanta`
 
-**Any other agent** — paste the content of [`skills/lanta/SKILL.md`](skills/lanta/SKILL.md) into the agent's instructions
-(and keep the `templates/` folder somewhere the agent can read).
+**agent ตัวอื่น ๆ** ก็อปเนื้อหาใน [`skills/lanta/SKILL.md`](skills/lanta/SKILL.md) ไปวางในคำสั่งตั้งต้น (instructions) ของ agent
+แล้วเก็บโฟลเดอร์ `templates/` ไว้ในที่ที่ agent อ่านได้ด้วย
 
-On Windows the agent needs Git Bash (part of [Git for Windows](https://git-scm.com/download/win)).
+ถ้าใช้ Windows ต้องมี Git Bash ด้วย (ติดมากับ [Git for Windows](https://git-scm.com/download/win))
 
-## First use
+## เริ่มใช้ครั้งแรก
 
-Before the agent can help, do the very first LANTA login yourself once (LANTA makes you change your password on it):
-open a terminal and type `ssh <your-username>@lanta.nstda.or.th`. Then start your agent and type:
+ก่อนให้ agent ช่วย คุณต้อง login เข้า LANTA ด้วยตัวเองหนึ่งครั้งก่อน เพราะครั้งแรกระบบจะบังคับให้เปลี่ยนรหัสผ่าน
+เปิด terminal แล้วพิมพ์ `ssh <username-ของคุณ>@lanta.nstda.or.th` เสร็จแล้วค่อยเปิด agent แล้วพิมพ์ว่า
 
-> set me up to use LANTA
+> ช่วยตั้งค่าให้ใช้ LANTA ได้หน่อย
 
-(or in Thai: "ช่วยตั้งค่าให้ใช้ LANTA ได้หน่อย"). The agent walks you through the setup, one step at a time. After that, each
-session starts with "connect to LANTA", and the only thing you type is the OTP, with the one command the agent shows you
-(in Claude Code: `! echo <6 digits> > ~/.lanta/otp`).
+(พิมพ์ภาษาอังกฤษก็ได้ เช่น "set me up to use LANTA") agent จะพาตั้งค่าไปทีละขั้น หลังจากนั้นทุกครั้งที่เริ่มงานก็แค่บอกว่า "เชื่อมต่อ LANTA"
+สิ่งเดียวที่คุณต้องพิมพ์คือ OTP ผ่านคำสั่งที่ agent บอก (ใน Claude Code คือ `! echo <เลข 6 หลัก> > ~/.lanta/otp`)
 
-## What is in the repository
+## ใน repo มีอะไรบ้าง
 
-| Path | What it is |
+| ไฟล์ | คืออะไร |
 |---|---|
-| `skills/lanta/SKILL.md` | The skill: rules, setup, common tasks, machine facts, billing, the mistakes already met |
-| `skills/lanta/reference-official-guide.md` | The official user guide, condensed, with a live check of each statement |
-| `skills/lanta/templates/` | `lanta.sh` and `askpass.sh` (one login per session), `ssh_config.example`, `LOCAL.md.example`, `free-sbatch` (submit only to a free partition), `job-gpu-limited.sbatch`, `ledger.tsv.example` |
-| `skills/lanta/linux-cheatsheet.th.md` | A short Thai cheat sheet of the commands the agent uses |
+| `skills/lanta/SKILL.md` | ตัว skill (ภาษาอังกฤษ เพราะเป็นคำสั่งให้ agent อ่าน): กฎ การตั้งค่า งานที่ใช้บ่อย ข้อมูลเครื่อง วิธีคิด SHr และข้อผิดพลาดที่เคยเจอมาแล้ว |
+| `skills/lanta/reference-official-guide.md` | คู่มือทางการฉบับย่อ (ภาษาอังกฤษ) พร้อมผลเช็กกับระบบจริงทีละข้อ |
+| `skills/lanta/templates/` | `lanta.sh` กับ `askpass.sh` (login ครั้งเดียวต่อรอบ), `ssh_config.example`, `LOCAL.md.example`, `free-sbatch` (ส่งงานได้เฉพาะ partition ฟรี), `job-gpu-limited.sbatch`, `ledger.tsv.example` |
+| `skills/lanta/linux-cheatsheet.th.md` | สรุปคำสั่งที่ agent ใช้บ่อย เป็นภาษาไทยสั้น ๆ |
 
-## Facts change
+## ข้อมูลเปลี่ยนได้
 
-The machine facts (partitions, billing weights, drivers, prices, queue times) were checked on the live system on
-**2026-12-15** and can change at any time. The skill makes the agent re-check billing before every submit and tells it to
-prefer what the live system says over what the files say. If you find something outdated, please open an issue.
+ข้อมูลเครื่อง (partition, น้ำหนักการคิด SHr, driver, ราคา, เวลารอคิว) เช็กกับระบบจริงเมื่อ **15 ธันวาคม 2026**
+และเปลี่ยนได้ทุกเมื่อ skill จึงให้ agent เช็กการคิด SHr ใหม่ทุกครั้งก่อนส่งงาน และให้เชื่อสิ่งที่ระบบจริงแสดงมากกว่าที่เขียนไว้ในไฟล์
+ถ้าเจอข้อมูลที่ล้าสมัย เปิด issue บอกได้เลย
 
-## License and credits
+## สัญญาอนุญาตและเครดิต
 
-MIT, see [LICENSE](LICENSE). LANTA and its user guide are by ThaiSC / NSTDA (Thailand); this project only describes how to
-use them from an AI agent.
+ใช้สัญญาอนุญาต MIT ข้อความเต็มอยู่ใน [LICENSE](LICENSE) (เป็นภาษาอังกฤษ) เอาไปใช้ แก้ หรือแจกต่อได้ แค่เก็บข้อความ LICENSE ไว้ด้วย
+
+ตัวเครื่อง LANTA และคู่มือผู้ใช้เป็นของ ThaiSC / สวทช. โปรเจกต์นี้แค่อธิบายวิธีใช้ผ่าน AI agent

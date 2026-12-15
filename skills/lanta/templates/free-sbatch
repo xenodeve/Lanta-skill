@@ -1,45 +1,45 @@
 #!/bin/bash
-# free-sbatch: submit a job to a FREE LANTA partition only, after checking live that it is still free.
+# free-sbatch: ส่งงานเข้า partition ที่ "ฟรี" ของ LANTA เท่านั้น หลังจากเช็กกับระบบจริงแล้วว่ายังฟรีอยู่
 #
-# Usage:   free-sbatch <who> '<purpose>' <job-script>
-#   <who>      a short tag for the person or repository the job belongs to (no spaces), e.g. my-repo
-#   <purpose>  one line saying why the job runs, e.g. 'first test of the A100'
+# วิธีใช้:  free-sbatch <who> '<purpose>' <job-script>
+#   <who>      ป้ายสั้น ๆ บอกว่างานนี้เป็นของใครหรือของ repo ไหน (ห้ามมีช่องว่าง) เช่น my-repo
+#   <purpose>  หนึ่งบรรทัดบอกว่ารันงานนี้ไปทำไม เช่น 'first test of the A100'
 #
-# Environment:
-#   LANTA_LEDGER  path of the ledger file (required), e.g. /project/<project-dir>/ledger.tsv
+# ตัวแปร environment:
+#   LANTA_LEDGER  path ของไฟล์ ledger (ต้องตั้ง) เช่น /project/<project-dir>/ledger.tsv
 #
-# What it does:
-#   1. reads the partition from the script's #SBATCH lines (-p / --partition); refuses if there is none,
-#      more than one, or a comma list;
-#   2. reads that partition's TRESBillingWeights live with `scontrol show partition`;
-#      refuses (exit 4) unless the field exists and EVERY weight in it is zero;
-#   3. records the SHr balance before (`sbalance`);
-#   4. submits with `sbatch --parsable -p <partition> <script>` (the partition it checked, so an
-#      SBATCH_PARTITION variable in the environment cannot send it elsewhere);
-#   5. appends one line to the ledger, then prints the job id and what to check next.
+# สิ่งที่สคริปต์ทำ:
+#   1. อ่าน partition จากบรรทัด #SBATCH ใน script (-p / --partition) ถ้าไม่มี มีมากกว่าหนึ่ง
+#      หรือเขียนเป็นรายการคั่นด้วยจุลภาค จะไม่ส่ง
+#   2. อ่าน TRESBillingWeights ของ partition นั้นจากระบบจริงด้วย `scontrol show partition`
+#      ไม่ส่ง (exit 4) ถ้าไม่มีช่องนี้ หรือมีน้ำหนักตัวไหนไม่เป็นศูนย์
+#   3. จดยอด SHr ก่อนส่ง (`sbalance`)
+#   4. ส่งงานด้วย `sbatch --parsable -p <partition> <script>` (ใช้ partition ที่เช็กแล้ว ตัวแปร
+#      SBATCH_PARTITION ใน environment จึงส่งงานไปที่อื่นไม่ได้)
+#   5. ต่อท้าย ledger หนึ่งบรรทัด แล้วพิมพ์เลข job กับสิ่งที่ต้องเช็กต่อ
 #
-# Exit codes: 0 submitted; 2 usage; 3 cannot read the script, the partition or the ledger;
-#             4 the partition is not free (or its billing cannot be read); 5 sbatch failed.
+# exit code: 0 ส่งแล้ว; 2 ใช้คำสั่งผิดรูปแบบ; 3 อ่าน script, partition หรือ ledger ไม่ได้;
+#            4 partition ไม่ฟรี (หรืออ่านค่าคิดเงินไม่ได้); 5 sbatch ล้มเหลว
 #
-# It never submits to a paid partition. A paid job needs a person's OK and a plain `sbatch`.
-# Test it before relying on it: `free-sbatch test 'guard test' <a script with -p gpu>` must exit 4.
+# สคริปต์นี้ไม่ส่งงานเข้า partition ที่เสีย SHr เด็ดขาด งานที่เสีย SHr ต้องมีคนอนุมัติก่อน แล้วส่งด้วย `sbatch` ธรรมดา
+# ทดสอบก่อนใช้จริง: `free-sbatch test 'guard test' <script ที่มี -p gpu>` ต้องได้ exit 4
 
 set -u
-set -f   # no filename expansion: values such as lanta-g-[032-174] must stay as written
+set -f   # ปิดการขยายชื่อไฟล์ ค่าอย่าง lanta-g-[032-174] ต้องคงไว้ตามที่เขียน
 
 die() { local rc=$1; shift; echo "free-sbatch: $*" >&2; exit "$rc"; }
-clean() { printf '%s' "$1" | tr '\t\r\n' '   '; }   # keep one ledger row on one line
+clean() { printf '%s' "$1" | tr '\t\r\n' '   '; }   # ให้หนึ่งแถวของ ledger อยู่ในบรรทัดเดียว
 
-[ $# -eq 3 ] || die 2 "usage: free-sbatch <who> '<purpose>' <job-script>"
+[ $# -eq 3 ] || die 2 "วิธีใช้ (usage): free-sbatch <who> '<purpose>' <job-script>"
 who=$(clean "$1"); purpose=$(clean "$2"); script=$3
 
-[ -r "$script" ] || die 3 "cannot read job script: $script"
-[ -n "${LANTA_LEDGER:-}" ] || die 3 "LANTA_LEDGER is not set (path of the ledger file)"
+[ -r "$script" ] || die 3 "อ่าน job script ไม่ได้ (cannot read job script): ${script}"
+[ -n "${LANTA_LEDGER:-}" ] || die 3 "ยังไม่ได้ตั้ง LANTA_LEDGER (is not set): ต้องเป็น path ของไฟล์ ledger"
 ledger_dir=$(dirname -- "$LANTA_LEDGER")
-[ -d "$ledger_dir" ] && [ -w "$ledger_dir" ] || die 3 "ledger folder missing or not writable: $ledger_dir"
-if [ -e "$LANTA_LEDGER" ] && [ ! -w "$LANTA_LEDGER" ]; then die 3 "ledger not writable: $LANTA_LEDGER"; fi
+[ -d "$ledger_dir" ] && [ -w "$ledger_dir" ] || die 3 "ไม่มีโฟลเดอร์ ledger หรือเขียนไม่ได้ (missing or not writable): ${ledger_dir}"
+if [ -e "$LANTA_LEDGER" ] && [ ! -w "$LANTA_LEDGER" ]; then die 3 "เขียนไฟล์ ledger ไม่ได้ (not writable): ${LANTA_LEDGER}"; fi
 
-# --- 1. The #SBATCH directives (Slurm reads them only until the first command line) -------------
+# --- 1. บรรทัด #SBATCH (Slurm อ่านแค่ถึงบรรทัดคำสั่งแรกเท่านั้น) ------------------------------------
 directives=$(awk '
   NR == 1 && /^#!/ { next }
   /^[[:space:]]*$/ { next }
@@ -48,8 +48,8 @@ directives=$(awk '
   { exit }
 ' "$script")
 
-# Value of an option from the directives: short form (-p X, -pX) or long form (--partition=X, --partition X).
-opt_values() {  # $1 short letter (may be empty), $2 long name
+# ค่าของ option จากบรรทัด #SBATCH ทั้งแบบสั้น (-p X, -pX) และแบบยาว (--partition=X, --partition X)
+opt_values() {  # $1 ตัวอักษรแบบสั้น (ว่างได้), $2 ชื่อแบบยาว
   local short=$1 long=$2 line tok prev
   while IFS= read -r line; do
     prev=""
@@ -66,10 +66,10 @@ opt_values() {  # $1 short letter (may be empty), $2 long name
 }
 
 parts=$(opt_values p partition | sort -u)
-[ -n "$parts" ] || die 3 "no partition in $script (add a line: #SBATCH -p gpu-limited)"
-[ "$(printf '%s\n' "$parts" | wc -l)" -eq 1 ] || die 3 "more than one partition in $script: $(echo $parts)"
+[ -n "$parts" ] || die 3 "ไม่พบ partition ใน ${script} (no partition) ให้เพิ่มบรรทัด: #SBATCH -p gpu-limited"
+[ "$(printf '%s\n' "$parts" | wc -l)" -eq 1 ] || die 3 "มี partition มากกว่าหนึ่งใน ${script} (more than one partition): $(echo $parts)"
 part=$parts
-case "$part" in *,*) die 3 "a partition list ($part) is not allowed here; name one free partition" ;; esac
+case "$part" in *,*) die 3 "ใช้รายการ partition (${part}) ที่นี่ไม่ได้ (not allowed) ให้ระบุ partition ฟรีเพียงตัวเดียว" ;; esac
 
 account=$(opt_values A account | head -n 1)
 gpus=$(opt_values G gpus | head -n 1); [ -n "$gpus" ] || gpus=$(opt_values "" gpus-per-node | head -n 1)
@@ -77,48 +77,48 @@ tlimit=$(opt_values t time | head -n 1)
 [ -n "$gpus" ] || gpus=0
 [ -n "$tlimit" ] || tlimit="default(missing -t)"
 
-# --- 2. Live billing check ----------------------------------------------------------------------
-pinfo=$(scontrol -o show partition "$part" 2>&1) || die 4 "scontrol cannot read partition '$part': $pinfo"
+# --- 2. เช็กการคิดเงินกับระบบจริง -----------------------------------------------------------------
+pinfo=$(scontrol -o show partition "$part" 2>&1) || die 4 "scontrol อ่าน partition '${part}' ไม่ได้ (cannot read partition): ${pinfo}"
 weights=$(printf '%s\n' "$pinfo" | tr ' ' '\n' | sed -n 's/^TRESBillingWeights=//p' | head -n 1)
-[ -n "$weights" ] || die 4 "partition '$part' shows no TRESBillingWeights; refusing (cannot prove it is free)"
+[ -n "$weights" ] || die 4 "ปฏิเสธ (refusing): partition '${part}' ไม่แสดง TRESBillingWeights จึงพิสูจน์ไม่ได้ว่าฟรี"
 IFS=',' read -r -a items <<< "$weights"
 for it in "${items[@]}"; do
   val=${it#*=}
-  [ "$val" != "$it" ] || die 4 "cannot parse billing weight '$it' of '$part'; refusing"
-  # zero, written as 0, 0.0, .0 or 0., optionally with a unit (0.0G)
+  [ "$val" != "$it" ] || die 4 "ปฏิเสธ (refusing): อ่านค่าน้ำหนักการคิดเงิน '${it}' ของ '${part}' ไม่ออก (cannot parse)"
+  # ศูนย์ เขียนได้ทั้ง 0, 0.0, .0 หรือ 0. และอาจมีหน่วยต่อท้าย (0.0G)
   printf '%s' "$val" | grep -Eq '^(0+(\.0*)?|\.0+)[KMGTP]?$' \
-    || die 4 "partition '$part' is NOT free (TRESBillingWeights=$weights); refusing. A paid job needs a person's OK."
+    || die 4 "ปฏิเสธ (refusing): partition '${part}' ไม่ฟรี (is NOT free, TRESBillingWeights=${weights}) งานที่เสีย SHr ต้องมีคนอนุมัติก่อน"
 done
 checked=$(date '+%Y-%m-%d %H:%M')
 
-# --- 3. Balance before --------------------------------------------------------------------------
+# --- 3. ยอด SHr ก่อนส่ง ---------------------------------------------------------------------------
 balance="unknown"
 if command -v sbalance >/dev/null 2>&1; then
   sb=$(sbalance 2>/dev/null)
   if [ -n "$account" ]; then
-    b=$(printf '%s\n' "$sb" | awk -v a="$account" '$1 == a { print $NF; exit }')   # last column = Remaining(SHr)
+    b=$(printf '%s\n' "$sb" | awk -v a="$account" '$1 == a { print $NF; exit }')   # คอลัมน์สุดท้าย = Remaining(SHr)
     [ -n "$b" ] && balance="$b"
   fi
 fi
 balance=$(clean "$balance")
 
-# --- 4. Submit ----------------------------------------------------------------------------------
+# --- 4. ส่งงาน -----------------------------------------------------------------------------------
 unset SBATCH_PARTITION
-out=$(sbatch --parsable -p "$part" "$script" 2>&1) || die 5 "sbatch failed, nothing written to the ledger: $out"
+out=$(sbatch --parsable -p "$part" "$script" 2>&1) || die 5 "sbatch ล้มเหลว (failed) ไม่ได้เขียนอะไรลง ledger: ${out}"
 jobid=${out%%;*}
-case "$jobid" in ''|*[!0-9]*) die 5 "sbatch gave no job id: $out" ;; esac
+case "$jobid" in ''|*[!0-9]*) die 5 "sbatch ไม่คืนเลข job (no job id): ${out}" ;; esac
 
-# --- 5. Ledger ----------------------------------------------------------------------------------
+# --- 5. ledger -----------------------------------------------------------------------------------
 header=$'date\tjob_id\twho\tpartition\tgpus\ttime_limit\tpurpose\tapproved_by\test_SHr\tbalance_before\tactual_SHr\tstate'
 [ -s "$LANTA_LEDGER" ] || printf '%s\n' "$header" > "$LANTA_LEDGER"
 if [ "$(head -n 1 "$LANTA_LEDGER")" != "$header" ]; then
-  echo "free-sbatch: warning: the first line of $LANTA_LEDGER is not this guard's 12-column header; the new row may not line up." >&2
+  echo "free-sbatch: คำเตือน (warning): บรรทัดแรกของ ${LANTA_LEDGER} ไม่ใช่หัวตาราง 12 คอลัมน์ของสคริปต์นี้ แถวใหม่อาจไม่ตรงคอลัมน์" >&2
 fi
 printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
   "$(date '+%Y-%m-%d %H:%M')" "$jobid" "$who" "$part" "$(clean "$gpus")" "$(clean "$tlimit")" "$purpose" \
   "free: weights 0 checked $checked" "0" "$balance" "" "submitted" >> "$LANTA_LEDGER"
 
 echo "$jobid"
-echo "free-sbatch: job $jobid submitted to $part (billing weights checked zero at $checked)." >&2
-echo "  next: once it runs, scontrol show job $jobid | grep -o 'billing=[0-9]*' must show billing=0 (else scancel $jobid);" >&2
-echo "  after it ends: sacct -j $jobid -X -o JobID,Elapsed,AllocTRES%60,State and sbalance; fill actual_SHr and state in $LANTA_LEDGER." >&2
+echo "free-sbatch: ส่ง job ${jobid} เข้า ${part} แล้ว (submitted) เช็กน้ำหนักการคิดเงินเป็นศูนย์เมื่อ ${checked}" >&2
+echo "  ถัดไป: พองานเริ่มรัน scontrol show job ${jobid} | grep -o 'billing=[0-9]*' ต้องได้ billing=0 (ถ้าไม่ใช่ scancel ${jobid} ทันที)" >&2
+echo "  พองานจบ: sacct -j ${jobid} -X -o JobID,Elapsed,AllocTRES%60,State กับ sbalance แล้วกรอก actual_SHr และ state ใน ${LANTA_LEDGER}" >&2

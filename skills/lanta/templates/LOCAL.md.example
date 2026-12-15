@@ -1,24 +1,24 @@
-# LANTA: local setup on this machine
+# LANTA: ค่าที่ตั้งไว้บนเครื่องนี้
 
-Copy to `~/.lanta/LOCAL.md` and fill in. This file stays on this machine: never copy it into a repository, an issue,
-a commit or a log. The agent reads it at the start of every LANTA session.
+copy ไฟล์นี้ไปไว้ที่ `~/.lanta/LOCAL.md` แล้วกรอกให้ครบ ไฟล์นี้อยู่บนเครื่องนี้เท่านั้น ห้าม copy ไปไว้ใน repo, issue, commit
+หรือ log ไหนเด็ดขาด agent จะอ่านไฟล์นี้ทุกครั้งที่เริ่มทำงานกับ LANTA
 
-| What | Value |
+| รายการ | ค่า |
 |---|---|
-| LANTA username | `<user>` |
-| Project (Slurm account, `-A`) | `<project>` (e.g. `lt200xxx`; `sbalance` shows it) |
-| Project directory | `/project/<project-dir>` (as `myquota` shows it) |
-| My sub-folder in the project | `/project/<project-dir>/<my-folder>` |
-| Who approves SHr spending | `<approver>` (by default the person who owns the allocation) |
-| Password file | `~/.lanta.env` (filled by me; the agent never opens it) |
-| ssh config entries | `lanta`, `lanta-transfer` |
-| Helper scripts | `~/.lanta/lanta.sh` (connect / run / status / close), `~/.lanta/askpass.sh` |
-| Free-submit guard on LANTA | `/project/<project-dir>/bin/free-sbatch` |
-| Ledger on LANTA | `/project/<project-dir>/ledger.tsv` |
-| Local job log for me | `lanta-log.md` in my project folder |
-| Operating system here | Windows + Git Bash / macOS / Linux |
-| Connection method | persistent shell (`lanta.sh`) / ControlMaster (macOS, Linux) |
+| username บน LANTA | `<user>` |
+| โปรเจกต์ (Slurm account ที่ใช้กับ `-A`) | `<project>` (เช่น `lt200xxx` ดูได้จาก `sbalance`) |
+| โฟลเดอร์โปรเจกต์ | `/project/<project-dir>` (ตามที่ `myquota` แสดง) |
+| โฟลเดอร์ย่อยของฉันในโปรเจกต์ | `/project/<project-dir>/<my-folder>` |
+| คนอนุมัติการใช้ SHr | `<approver>` (ปกติคือเจ้าของงบ SHr ของโปรเจกต์) |
+| ไฟล์รหัสผ่าน | `~/.lanta.env` (ฉันกรอกเอง agent ไม่เปิดไฟล์นี้) |
+| ชื่อใน ssh config | `lanta`, `lanta-transfer` |
+| สคริปต์ช่วย | `~/.lanta/lanta.sh` (connect / run / status / close), `~/.lanta/askpass.sh` |
+| สคริปต์กันพลาดตอนส่งงานฟรี บน LANTA | `/project/<project-dir>/bin/free-sbatch` |
+| สมุดบัญชีงาน (ledger) บน LANTA | `/project/<project-dir>/ledger.tsv` |
+| บันทึกงานของฉันในเครื่องนี้ | `lanta-log.md` ในโฟลเดอร์โปรเจกต์ของฉัน |
+| ระบบปฏิบัติการเครื่องนี้ | Windows + Git Bash / macOS / Linux |
+| วิธีเชื่อมต่อ | shell ค้างไว้ทั้งรอบ (`lanta.sh`) / ControlMaster (macOS, Linux) |
 
-## Notes
+## หมายเหตุ
 
-- Anything special about this setup (a second account, a shared allocation and how it is split, ...).
+- อะไรที่พิเศษในการตั้งค่านี้ (มีบัญชีที่สอง ใช้งบ SHr ร่วมกับคนอื่นแล้วแบ่งกันยังไง ฯลฯ)

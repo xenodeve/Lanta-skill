@@ -1,0 +1,90 @@
+# Lanta-skill
+
+[ภาษาไทย](README.md)
+
+A skill for AI coding agents (Claude Code, Codex and similar) that lets a researcher drive their work on **LANTA**, the
+ThaiSC / NSTDA supercomputer, without having to know Linux, ssh or Slurm well. The agent types the commands and explains
+them; you decide what to run and type only what must be yours: your password (into a file on your own computer) and the
+6-digit OTP.
+
+> **Unofficial.** This is not made or endorsed by ThaiSC. The official user guide is at
+> <http://thaisc.io/en/docs>. The machine and the user guide are by ThaiSC / NSTDA.
+
+## Who it is for
+
+Researchers in Thailand (and anyone else with a LANTA account) who use an AI coding agent and know little Linux: you have
+a LANTA account and a project, and you want to run your code on the A100 nodes without learning every command first.
+
+## What the agent will do for you
+
+- Set up your computer step by step (ssh config, a password file you fill yourself, a small helper for one login per session).
+- Run the commands on LANTA and tell you, in plain words (in Thai by default; in your language if you write another one), what each one does.
+- Check your balance (SHr) and the queue with real commands, never estimates.
+- Upload your data and models, build your code, submit jobs to the **free** partitions, watch them, fetch the results.
+- Translate errors into what went wrong and what to do next.
+- Keep a short log of your jobs and the SHr they spent (`lanta-log.md` in your project).
+
+## What it will never do
+
+- **Spend SHr without your OK.** Jobs on free partitions go through a guard that re-checks, live, that the partition is
+  still free before every submit; a paid job waits for a yes from you (or your project's approver) for that job, with
+  the expected SHr.
+- **Ask for your password in the chat**, or read your password file. You type the password into the file yourself.
+- **Get around the OTP.** No passwordless keys, no stored codes. You type each OTP.
+- Delete or overwrite your files, cancel a running job or send data elsewhere without asking.
+
+## Install
+
+The skill is the folder [`skills/lanta`](skills/lanta). Get this repository (the green **Code** button on its GitHub page: Download ZIP, or copy the URL for `git clone`),
+then:
+
+**Claude Code** — copy or link the folder to `~/.claude/skills/lanta`.
+
+- macOS / Linux:
+  ```sh
+  mkdir -p ~/.claude/skills
+  ln -s "$PWD/skills/lanta" ~/.claude/skills/lanta      # or: cp -r skills/lanta ~/.claude/skills/
+  ```
+- Windows (PowerShell; a junction, because `ln -s` in Git Bash makes a copy, not a link):
+  ```powershell
+  New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+  New-Item -ItemType Junction -Path "$HOME\.claude\skills\lanta" -Target "$PWD\skills\lanta"
+  ```
+
+**Codex and other agents that read `~/.agents/skills`** — the same, with `~/.agents/skills/lanta` as the target.
+
+**Any other agent** — paste the content of [`skills/lanta/SKILL.md`](skills/lanta/SKILL.md) into the agent's instructions
+(and keep the `templates/` folder somewhere the agent can read).
+
+On Windows the agent needs Git Bash (part of [Git for Windows](https://git-scm.com/download/win)).
+
+## First use
+
+Before the agent can help, do the very first LANTA login yourself once (LANTA makes you change your password on it):
+open a terminal and type `ssh <your-username>@lanta.nstda.or.th`. Then start your agent and type:
+
+> set me up to use LANTA
+
+(or in Thai: "ช่วยตั้งค่าให้ใช้ LANTA ได้หน่อย"). The agent walks you through the setup, one step at a time. After that, each
+session starts with "connect to LANTA", and the only thing you type is the OTP, with the one command the agent shows you
+(in Claude Code: `! echo <6 digits> > ~/.lanta/otp`).
+
+## What is in the repository
+
+| Path | What it is |
+|---|---|
+| `skills/lanta/SKILL.md` | The skill (in English, as it is written for the agent): rules, setup, common tasks, machine facts, billing, the mistakes already met |
+| `skills/lanta/reference-official-guide.md` | The official user guide, condensed, with a live check of each statement |
+| `skills/lanta/templates/` | `lanta.sh` and `askpass.sh` (one login per session), `ssh_config.example`, `LOCAL.md.example`, `free-sbatch` (submit only to a free partition), `job-gpu-limited.sbatch`, `ledger.tsv.example` |
+| `skills/lanta/linux-cheatsheet.th.md` | A short Thai cheat sheet of the commands the agent uses |
+
+## Facts change
+
+The machine facts (partitions, billing weights, drivers, prices, queue times) were checked on the live system on
+**2026-12-15** and can change at any time. The skill makes the agent re-check billing before every submit and tells it to
+prefer what the live system says over what the files say. If you find something outdated, please open an issue.
+
+## License and credits
+
+MIT, see [LICENSE](LICENSE). LANTA and its user guide are by ThaiSC / NSTDA (Thailand); this project only describes how to
+use them from an AI agent.

@@ -1,9 +1,13 @@
 ---
 name: lanta
-description: Use before ANY work on the LANTA supercomputer (ThaiSC / NSTDA, Thailand) — logging in, running commands, copying files, building, submitting or cancelling Slurm jobs, or planning SHr spending. Written for researchers who are not Linux users: the agent runs and explains the commands and leads the setup; the human types only the password (into a local file) and the OTP. Holds what was read on the live system: a login method for Windows / Git Bash and macOS / Linux, the mistakes already met, hardware, partitions with limits and billing, how SHr is computed with worked examples, the price in baht, the free partitions and a guard that re-checks them before every submit, queue waits, storage, modules, an A100 (sm_80) build recipe, job and ledger templates, approval rules, open unknowns. Machine-specific details are read from ~/.lanta/LOCAL.md, never from this file. Triggers: "LANTA", "ThaiSC", "NSTDA supercomputer", "sbatch", "SHr/SU", "run on the A100 nodes", "supercomputer".
+description: Use before ANY work on the LANTA supercomputer (ThaiSC / NSTDA, Thailand) — logging in, running commands, copying files, building, submitting or cancelling Slurm jobs, or planning SHr spending. Written for researchers who are not Linux users, most of them Thai (answer in Thai unless they write in another language): the agent runs and explains the commands and leads the setup; the human types only the password (into a local file) and the OTP. Holds what was read on the live system: a login method for Windows / Git Bash and macOS / Linux, the mistakes already met, hardware, partitions with limits and billing, how SHr is computed with worked examples, the price in baht, the free partitions and a guard that re-checks them before every submit, queue waits, storage, modules, an A100 (sm_80) build recipe, job and ledger templates, approval rules, open unknowns. Machine-specific details are read from ~/.lanta/LOCAL.md, never from this file. Triggers: "LANTA", "ThaiSC", "NSTDA supercomputer", "sbatch", "SHr/SU", "run on the A100 nodes", "supercomputer".
 ---
 
 # Using LANTA (ThaiSC / NSTDA)
+
+**Language.** LANTA serves researchers in Thailand, so the person you work with is most likely Thai. Answer in Thai
+(plain everyday Thai) unless they write to you in another language; then answer in theirs. This file stays in English
+because it is written for you, the agent.
 
 A stand-alone skill for any project or researcher with a LANTA account. Read all of it before the first LANTA command of a
 session. It holds machine facts and generic defaults; it holds nothing about one person or one machine. It is not an
@@ -30,8 +34,8 @@ not exist, run "First-time setup (agent-led)" below with the researcher, which e
 
 Most LANTA users are researchers in their own field, not Linux administrators. You run the commands; they decide. So:
 
-- **Speak their language.** If they write Thai, answer in Thai (plain everyday Thai; keep commands, paths and Slurm words
-  in English). Plain words, short sentences. A technical word gets a few words of explanation the first time
+- **Speak their language.** Thai by default (see "Language" at the top), or the language they write in (plain everyday
+  Thai; keep commands, paths and Slurm words in English). Plain words, short sentences. A technical word gets a few words of explanation the first time
   (e.g. "partition = กลุ่มเครื่องในคิว", "SHr = หน่วยเงินที่ใช้จ่ายค่าเครื่อง").
 - **Read-only checks: run them freely** (`hostname`, `ls`, `cat` of their own result files, `sbalance`, `squeue`, `sacct`,
   `sinfo`, `scontrol show`, `module avail`, `myquota`, `sbatch --test-only`). No need to ask.
@@ -221,7 +225,7 @@ including the transfer node. The method below keeps **one** login open for a who
     never came within the timeout. Shell state (cwd, loaded modules, env) persists between runs; still start each run
     with the `cd` and modules it needs.
   - `status`: `connected` / `not connected` from the pid file (a connection opened by hand has no pid file: try
-    `run 'hostname' 15` too).
+    `run 'hostname' 15` too). The template prints these, like all its messages, in Thai with the English words in parentheses.
   - `close`: end the remote shell and the tail at the end of a session.
 - After `connect`, confirm with `run 'hostname' 20`. A command that runs past the timeout keeps the one shell busy for every
   later run: **never run long work in the foreground** (use `sbatch`, or `nohup ... &` for a download, then poll).
