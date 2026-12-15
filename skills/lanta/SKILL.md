@@ -58,15 +58,97 @@ because it is written for you, the agent.
 `sbatch --test-only ...` is read-only (Slurm: it prints an estimated start and creates no job; used so on 2026-12-15,
 section 3): it needs no guard and no OK.
 
+## 0. Rules
+
+Rules 1-3 are the hard rules (level 1 of "What is a rule here"): no project rule relaxes them. Rules 4-6 are this skill's
+defaults (ours); a project's `AGENTS.md` (section "LANTA") may replace them.
+
+**Hard rules, for every user and every project:**
+
+1. **Never open, print, copy, send or commit the password file.** Only the askpass script reads it (section 1). Check that it
+   was filled without reading the value (e.g. `grep -c PUT_PASSWORD_HERE <file>` → 0). Nothing from it ever goes to LANTA,
+   to a log, or to another service.
+2. **Never get around the Authenticator code (2FA).** No passwordless key, no agent-forwarding trick, no stored or computed
+   code, no automation of the authenticator. The Authenticator code is always typed by the human who owns the account. (A
+   permission classifier blocked a passwordless key on 2026-12-15 as undermining oversight; do not retry it in another
+   form.) How SSH keys fit with this rule: section 6g, "SSH keys".
+3. **Never spend SHr without the approver's OK for that job; free partitions need no OK, but only through the guard.**
+   Who the approver is may be set by the project (`AGENTS.md`, "LANTA"); by default the person who owns the allocation.
+   A job on a free partition (`gpu-limited`, `compute-limited`, `memory-limited`: billing weights 0 on 2026-12-15) may be
+   submitted without waiting, **but only through a guard that re-checks the billing weights live before every submit** (they can change; section 3, "The free-sbatch
+   guard"), never a bare `sbatch`. A job on `gpu`, `gpu-devel`, `compute`, `compute-devel`, `memory` or the `-long`
+   partitions costs SHr and needs the project's approver (by default the person who owns the allocation) to say yes for that
+   job, with the expected SHr. Read-only commands (`sinfo`, `squeue`, `sbalance`, `sacct`, `scontrol show`, `module avail`,
+   `ls`, `sbatch --test-only`) need nothing.
+   **The billing check on a free job:** a pending job shows no `billing` (only `ReqTRES`); the moment it starts,
+   `scontrol show job <id> | grep -o 'billing=[0-9]*'` on `AllocTRES` must show `billing=0` (or no billing term), otherwise
+   `scancel` at once; after it ends, `sbalance` unchanged confirms 0. (`sbill -j <id>` reports resources granted — core-,
+   card-, RAM-hours — not SHr; read it for the record.)
+
+**Default rules (ours; a project's `AGENTS.md`, section "LANTA", may set its own):**
+
+4. **Every job writes one ledger line** (section 7) when it is submitted (the guard writes it for a free job; for a paid
+   job write it yourself right after `sbatch`) and completes it after, with the SHr read from
+   `sacct`/`sbalance`. A job left running, or an idle `salloc`/`sinteract`, is the worst waste: always set `-t`, `scancel`
+   the moment the question is answered.
+5. **Secrets of the local machine stay local.** API keys, tokens and `.env` files are never copied to LANTA; anything that
+   needs them (e.g. an LLM-judge scorer) runs locally on results copied back. The nodes have no internet anyway.
+6. **In a shared project directory, each repo writes only under its own sub-folder** (plus any shared `models/` and the
+   ledger) and never deletes another repo's or member's files.
+
+## Before doing X, read guide/Y.md (routing)
+
+[`guide/`](guide/README.md) mirrors ThaiSC's official guide chapter by chapter (Thai first; every page listed in
+[`coverage.md`](coverage.md) with its status and a live re-check), and holds the four `agent-*.md` files moved out of
+this one ("Where each section lives", below the table). Read the chapter before the task; this file's rules win
+over any page's example (precedence below).
+
+| Before you ... | Read |
+|---|---|
+| talk with the researcher: what needs their yes, how they type the Authenticator code, errors in plain words, the log, sensitive data | "Working with a researcher who is not a Linux user" (below the top part) |
+| set up a new researcher (no `~/.lanta/LOCAL.md` yet), Windows / macOS / Linux, the password file | [`guide/agent-setup.md`](guide/agent-setup.md) (Local setup, First-time setup) |
+| log in, `connect`, the helper `lanta.sh`, `askpass.sh`, a failed login, a stuck shell, the transfer node | [`guide/agent-login.md`](guide/agent-login.md) (section 1); login errors: section 6f |
+| check balance or queue, upload, build, submit, watch, fetch, cancel, clean up | [`guide/agent-tasks.md`](guide/agent-tasks.md) (section 6c) |
+| upload tens or hundreds of GB, split, resume, verify, unpack; millions of small files | [`guide/storage-transfer.md`](guide/storage-transfer.md) "ส่งไฟล์ใหญ่"; [`templates/job-unpack.sbatch`](templates/job-unpack.sbatch) |
+| home or project quota full, caches in home | section 4 "When a quota is full", then [`guide/storage-transfer.md`](guide/storage-transfer.md) "home เต็มเพราะ cache" |
+| Python, conda, Hugging Face, the shared LLMs, Jupyter, Apptainer / Docker Hub, several GPUs | [`guide/agent-python-ml.md`](guide/agent-python-ml.md) (section 6d), then the guide chapter below |
+| a job is pending (`PD`): any reason in `squeue`'s last column (`Priority`, `Resources`, `QOSGrpBillingMinutes`, `ReqNodeNotAvail`, `Dependency`, ...) | section 6e, "Why a job waits"; for `ReqNodeNotAvail` also [`guide/faq-troubleshooting.md`](guide/faq-troubleshooting.md) |
+| a job's state, out of memory or time, checkpoints, long training as a chain, arrays | section 6e; long training: [`guide/slurm-jobs.md`](guide/slurm-jobs.md) "งานยาวกว่า 1 วัน" |
+| submit on a free partition (the guard) or plan SHr | section 3 ("The free-sbatch guard", worked examples) |
+| delete anything, sensitive data, end a session, the host key, SSH keys | section 6g |
+| MPI over several nodes; `module reset` or `module purge` | section 5, then [`guide/compilers-mpi.md`](guide/compilers-mpi.md) |
+| help with an account, a project, the portal, the first login, the Authenticator app, VS Code / MobaXterm | [`guide/access-login.md`](guide/access-login.md) |
+| run anything on a login node; after a maintenance; write to support | [`guide/policy-support.md`](guide/policy-support.md) |
+| move data, check or fix a quota | [`guide/storage-transfer.md`](guide/storage-transfer.md) |
+| write, submit, watch, cancel a job; an array; `sinteract` (the researcher's own, never the agent's) | [`guide/slurm-jobs.md`](guide/slurm-jobs.md) |
+| estimate or check SHr (`sbalance`, `sbill`) | [`guide/billing.md`](guide/billing.md) |
+| load modules; ask for licensed software | [`guide/modules-software.md`](guide/modules-software.md) |
+| compile, MPI, EasyBuild, Intel compilers | [`guide/compilers-mpi.md`](guide/compilers-mpi.md) |
+| set up Python (Mamba / Miniforge, cray-python, uv, Jupyter) | [`guide/python.md`](guide/python.md) |
+| GPUs, PyTorch, multi-GPU / NCCL, Hugging Face, shared LLMs | [`guide/gpu-ai.md`](guide/gpu-ai.md) |
+| Apptainer containers | [`guide/containers.md`](guide/containers.md) |
+| run a chemistry or CAE application | [`guide/apps-chemistry-cae.md`](guide/apps-chemistry-cae.md) |
+| run a bioinformatics, climate/WRF or other how-to application | [`guide/apps-bio-climate.md`](guide/apps-bio-climate.md) |
+| decode an error | section 6f here, then [`guide/faq-troubleshooting.md`](guide/faq-troubleshooting.md) |
+| rely on a version, limit or partition | `templates/lanta-facts-check.sh` (read-only; prints the live values beside the recorded ones) |
+
+**Where each section lives.** Sections 0 (rules), 2-5, 6, 6b, 6e-6h and 7-10 are in this file; section 1 is
+[`guide/agent-login.md`](guide/agent-login.md); 6c is [`guide/agent-tasks.md`](guide/agent-tasks.md); 6d is
+[`guide/agent-python-ml.md`](guide/agent-python-ml.md); "Local setup" and "First-time setup" are
+[`guide/agent-setup.md`](guide/agent-setup.md). Each moved section keeps a short stub here with its rules, so a reference
+such as "section 6d" or "First-time setup, step 4" still leads to it.
+
 ## About this skill
 
-A stand-alone skill for any project or researcher with a LANTA account. Read all of it before the first LANTA command of a
-session. It holds machine facts and generic defaults; it holds nothing about one person or one machine. It is not an
-official ThaiSC document. Working templates are in [`templates/`](templates/) next to this file.
+A stand-alone skill for any project or researcher with a LANTA account. **How to read it:** read the top part of
+this file fully (down to the line "End of the top part") before the first LANTA command of a session, then the
+sections and files the routing table names for the task in hand. It holds machine facts and generic defaults; it holds
+nothing about one person or one machine. It is not an official ThaiSC document. Working templates are in [`templates/`](templates/) next to this file.
 
 **Placeholders used throughout:** `<user>` = your LANTA username; `<project>` = your Slurm account (e.g. `lt200199`,
 `pc7xxxxx`); `<project-dir>` = your project directory name (`<project>-<shortname>`, as `myquota` shows it); `<repo>` = the
-sub-folder of one code repository inside a shared project directory.
+sub-folder of one code repository inside a shared project directory. `R '<commands>'` = run on LANTA through the
+session (section 6c); `<P>` = `/project/<project-dir>`; `<F>` = the researcher's sub-folder in it.
 
 **Sources.** **(read)** = read on LANTA on 2026-12-15 (login node and first jobs; read-only commands and free jobs only).
 **(guide §x)** = ThaiSC's official user guide, section x of [`reference-official-guide.md`](reference-official-guide.md) (a
@@ -78,29 +160,6 @@ not yet seen on LANTA. **(ours)** = this skill's own reading, inference or safet
 **(secondary)** = from a web source or relayed, not read on the machine. **(unknown)** = not measured; say so, never guess,
 and run the read-only command given next to it to settle it. Where the guide and the live system disagree, the live system
 wins, and this file already carries the correction. An untagged machine fact in a table or section headed "(read)" is (read).
-
-## Before doing X, read guide/Y.md (routing)
-
-[`guide/`](guide/README.md) mirrors ThaiSC's official guide chapter by chapter (Thai first; every page listed in
-[`coverage.md`](coverage.md) with its status and a live re-check). Read the chapter before the task; this file's rules win
-over any page's example (precedence below).
-
-| Before you ... | Read |
-|---|---|
-| help with an account, a project, the portal, the first login, the Authenticator app, VS Code / MobaXterm | [`guide/access-login.md`](guide/access-login.md) |
-| run anything on a login node; after a maintenance; write to support | [`guide/policy-support.md`](guide/policy-support.md) |
-| move data, check or fix a quota | [`guide/storage-transfer.md`](guide/storage-transfer.md) |
-| write, submit, watch, cancel a job; an array; `sinteract` | [`guide/slurm-jobs.md`](guide/slurm-jobs.md) |
-| estimate or check SHr (`sbalance`, `sbill`) | [`guide/billing.md`](guide/billing.md) |
-| load modules; ask for licensed software | [`guide/modules-software.md`](guide/modules-software.md) |
-| compile, MPI, EasyBuild, Intel compilers | [`guide/compilers-mpi.md`](guide/compilers-mpi.md) |
-| set up Python (Mamba / Miniforge, cray-python, uv, Jupyter) | [`guide/python.md`](guide/python.md) |
-| GPUs, PyTorch, multi-GPU / NCCL, Hugging Face, shared LLMs | [`guide/gpu-ai.md`](guide/gpu-ai.md) |
-| Apptainer containers | [`guide/containers.md`](guide/containers.md) |
-| run a chemistry or CAE application | [`guide/apps-chemistry-cae.md`](guide/apps-chemistry-cae.md) |
-| run a bioinformatics, climate/WRF or other how-to application | [`guide/apps-bio-climate.md`](guide/apps-bio-climate.md) |
-| decode an error | section 6f here, then [`guide/faq-troubleshooting.md`](guide/faq-troubleshooting.md) |
-| rely on a version, limit or partition | `templates/lanta-facts-check.sh` (read-only; prints the live values beside the recorded ones) |
 
 ## What is a rule here, and what is guidance (precedence)
 
@@ -211,33 +270,19 @@ shell, and never in the background of a login node: submit it as a job; a long u
 (`scp` to the transfer node, the tested route), started in the background there and polled; cancel (`scancel`) the moment a
 job's question is answered.
 
-## Local setup on this machine
+---
 
-Before connecting, read `~/.lanta/LOCAL.md` (on Windows `%USERPROFILE%\.lanta\LOCAL.md`) if it exists. It holds what is
-specific to this machine and person: the LANTA username, the ssh config entry, where the password file is, the names and
-commands of the local helper scripts (connect / run / status / close, the askpass script, upload scripts), the project's
-paths on LANTA. **Never copy its contents into a repository, an issue, a commit or a log**; refer to it by name. If it does
-not exist, run "First-time setup (agent-led)" below with the researcher, which ends by writing `LOCAL.md`.
+**End of the top part.** Everything above is read in full every session. Below: the sections the routing table names,
+read when the task needs them.
 
-**Where things live on the researcher's computer** (ours):
+## Where LANTA sits in the work
 
-| What | Windows | macOS / Linux |
-|---|---|---|
-| This skill, Claude Code | `%USERPROFILE%\.claude\skills\lanta\` (a copy, or a junction made in PowerShell: `New-Item -ItemType Junction -Path "$HOME\.claude\skills\lanta" -Target <the clone>\skills\lanta`) | `~/.claude/skills/lanta/` (copy or `ln -s`) |
-| This skill, Codex and agents that read `~/.agents/skills` | `%USERPROFILE%\.agents\skills\lanta\` | `~/.agents/skills/lanta/` |
-| Helpers and `LOCAL.md` | `%USERPROFILE%\.lanta\` | `~/.lanta/` |
-| Password file | `%USERPROFILE%\.lanta.env` | `~/.lanta.env` |
-| ssh config | `%USERPROFILE%\.ssh\config` | `~/.ssh/config` |
-
-In Git Bash, `~` is the Windows profile folder (`C:\Users\<name>`), so `~/.lanta` and `%USERPROFILE%\.lanta` are the same
-folder (read: one PC). Another agent: put `SKILL.md` where it reads instructions and keep `templates/` next to it.
-
-**Can this agent keep a background process?** The helper (section 1) needs the agent's shell to leave a background `ssh`
-running between tool calls. Test it once, before the first login, with nothing of LANTA in it: run `sleep 300 & echo $! >
-~/.lanta/bgtest.pid`, then **in the next tool call** `kill -0 "$(cat ~/.lanta/bgtest.pid)" && echo alive || echo gone`, then
-`kill "$(cat ~/.lanta/bgtest.pid)"; rm -f ~/.lanta/bgtest.pid`. `alive` → the helper works here (read: Claude Code with Git
-Bash on Windows kept it). `gone` → this agent cannot keep the session: use section 6h's route (the researcher types, the
-agent writes the commands). Record the result in `LOCAL.md`.
+LANTA queues, so it is **never the fast loop**. Development, smoke runs, pilots and anything run, read and changed within hours
+belong on a local machine (or a cloud GPU with no queue). A piece of work goes to LANTA once it is stable: benchmarks, full-suite
+runs, confirmation rounds, anything that needs an A100. Free partitions first (section 3), paid SHr for final results. Before a
+LANTA result is compared with a result from another machine, check the environment: the same build's greedy tokens on the
+A100 against the other machine's, on the same prompts; not identical = another environment, reported apart, never pooled.
+Your project's `AGENTS.md` (section "LANTA") may define its own cycle and gates; follow it.
 
 ## Working with a researcher who is not a Linux user
 
@@ -294,323 +339,29 @@ Most LANTA users are researchers in their own field, not Linux administrators. Y
   decision; you do not judge it for them. Until they say yes, upload nothing of it. (ours: the guide says nothing on data
   classes.)
 
+## Local setup on this machine
+
+Moved to [`guide/agent-setup.md`](guide/agent-setup.md) ("Local setup on this machine"): where the skill, the helpers,
+`LOCAL.md`, the password file and the ssh config live on Windows / macOS / Linux, and the background-process test.
+Before connecting, read `~/.lanta/LOCAL.md` if it exists; never copy its contents into a repository, an issue, a commit
+or a log. If it does not exist, run First-time setup (same file).
+
 ## First-time setup (agent-led)
 
-Do these in order with the researcher, saying what each step is for. Never overwrite an existing file: check first
-(`[ -e <file> ]`), and if it exists, read it (except the password file) and keep it. The templates are in this skill's
-`templates/` folder (`<skill>` below = the folder this SKILL.md is in, e.g. `~/.claude/skills/lanta`).
-
-**0. Prerequisites (the researcher does these, not you; ask which are done):**
-- **Windows only, first of all: Git for Windows** (https://git-scm.com/download/win, the default options). It brings
-  "Git Bash" and `ssh`; every later step that says "open Git Bash" needs it, and so does the agent's helper. Check: the
-  Start menu has "Git Bash", or in PowerShell `Get-Command git, ssh` finds both. Installing it is their decision on their
-  computer (it may need an administrator); the agent does not install it for them (ours).
-- **A ThaiSC portal account** on https://thaisc.io (sign up, verify the email, an identity check with the Thai ID card)
-  (guide §9.1). It is **not** a LANTA account: "ThaiSC user account is NOT LANTA HPC account" (guide §9.1).
-- **Membership of a project.** The project's PI submits the proposal, then invites members from the portal ("Add a Team
-  Member"); the member accepts the email invitation and agrees to the agreements ("JOIN THIS PROJECT"); the LANTA account
-  email arrives 1-3 business days later (guide §9.1, §9.3, §9.4). No invitation yet → they ask their PI, not ThaiSC.
-- **The Authenticator app**: Google Authenticator (Android / iPhone) set up by scanning the QR code from ThaiSC's email, or
-  by typing the secret key (guide §1.3); ThaiSC's how-to also shows the Chrome extension "Authenticator" (scan, Manual Entry
-  with issuer `lanta`, the secret and the username, or Import QR Image; guide-howto p.431980548). The secret and the QR are
-  credentials: they never go into a chat, a repository or a cloud note.
-- **A forgotten or expired password**: reset through ThaiSC support, `thaisc-support@nstda.or.th`, up to 2 working days
-  (guide §9.5); a self-service reset page is not stated in the guide (unknown: ask support). The portal password is a
-  separate one (guide §1.1).
-- **The very first login must be by hand**, because LANTA forces a password change on it (`Current password:`, `New password:`,
-  `Retype new password:`, guide p.394559489), which no script may answer. The template `askpass.sh` stops ssh on any prompt
-  with `new`, `again`, `retype`, `expire`, `change` or `current` in it (section 1); an older copy without that branch
-  answers every prompt containing "pass" with the stored password, so it would send the old password as the new one (ours).
-  The same holds later: if LANTA ever asks to change an expired password, the helper's login stops and the researcher
-  does the change by hand in their own terminal, then writes the new password into the password file (step 4).
-  Tell them to open a terminal (Windows: "Git Bash", from the first item of this step; macOS: "Terminal") and type `ssh <user>@lanta.nstda.or.th`, then the
-  password, the 6-digit code, and the new password twice (guide §1.3). Ask them whether this is done. Before they type the
-  password the first time, ssh shows the host key fingerprint and asks `yes/no`: see section 6g, "Security".
-- **After one failed login, stop and ask the human.** Never retry a login in a loop, by hand or by script: how many failures
-  lock the account, and for how long, is (unknown; not in the guide — ask ThaiSC support before testing it). Find the cause
-  first, without reading the password file:
-  - the file still holds the placeholder: `grep -c PUT_PASSWORD_HERE ~/.lanta.env` (`1` = not filled);
-  - it is empty or oddly short: `wc -c ~/.lanta.env` (a byte count only);
-  - it was saved with a BOM or Windows line ends: `file ~/.lanta.env` (prints e.g. "UTF-8 (with BOM) text, with CRLF line
-    terminators", never the content; read: Git Bash has `file`); a BOM breaks the file: ask them to re-save it as UTF-8
-    without BOM;
-  - the code was late or reused: `~/.lanta/prompts.log` and `~/.lanta/out.log` show the prompts, never the answers;
-  - a stale `~/.lanta/otp` from an earlier try: `rm -f ~/.lanta/otp` (the helper's `connect` does it too);
-  - the wrong username in `~/.ssh/config`.
-  Fix the cause, then **one** more try together with the researcher, a fresh code typed right after you say "ready". That
-  retry is the one; if it fails too, stop and draft a support email for them (section 8). (A safety net, ours: the
-  template `askpass.sh` stops ssh instead of sending an empty password when the password file is missing or unfilled, or
-  when no code arrives within 3 minutes. An empty answer would count as a failed login.)
-
-**1. Check the tools** (read-only): `ssh -V`, `bash --version`. On Windows the agent's shell must be Git Bash (comes with
-"Git for Windows", step 0); if missing, stop here and ask them to install it from git-scm.com. On Windows, also note: Git Bash has no `rsync`
-(use `scp`). Check where the skill is installed and that the agent can keep a background process ("Local setup", above).
-
-**2. The local folder and helpers:**
-```
-mkdir -p ~/.lanta && chmod 700 ~/.lanta
-[ -e ~/.lanta/lanta.sh ]   || cp <skill>/templates/lanta.sh   ~/.lanta/
-[ -e ~/.lanta/askpass.sh ] || cp <skill>/templates/askpass.sh ~/.lanta/
-chmod +x ~/.lanta/lanta.sh ~/.lanta/askpass.sh
-```
-**Helpers from before this version** (setup never overwrites them): `grep -c ssh.pid ~/.lanta/lanta.sh` → `0` = the old
-`lanta.sh`, whose `close` leaves `ssh` and `tail` running; `grep -c stop_ssh ~/.lanta/askpass.sh` → `0` = the old
-`askpass.sh`, which answers with an empty password or code instead of stopping. Tell the researcher, and with their yes,
-while not connected (`~/.lanta/lanta.sh status` → not connected, and section 1 "Before `connect`" steps 1-2 show no
-session): keep a copy (`cp ~/.lanta/lanta.sh ~/.lanta/lanta.sh.old`,
-the same for `askpass.sh`), copy the new templates over, then check the `LANTA_PASS_FILE=` line of the new `askpass.sh`
-against the old one (a researcher may have moved the password file, section 6g).
-
-**3. The ssh config.** Ask for their LANTA username (not a secret). If `grep -q '^Host lanta' ~/.ssh/config` finds nothing,
-append the two blocks of `templates/ssh_config.example` with `<user>` replaced (`mkdir -p ~/.ssh` first). Windows / Git
-Bash: no ControlMaster lines. macOS / Linux: see step 6b.
-
-**4. The password file (Windows route, and macOS/Linux if they choose `lanta.sh`).** Create it only if it does not exist,
-with a placeholder, readable only by them:
-```
-[ -e ~/.lanta.env ] || { printf "LANTA_PASS='PUT_PASSWORD_HERE'\n" > ~/.lanta.env; chmod 600 ~/.lanta.env; }
-```
-Then tell them: "Open this file in your own editor (Windows, in Git Bash: `notepad "$USERPROFILE/.lanta.env"`; in
-PowerShell: `notepad "$HOME\.lanta.env"`; in the old Command Prompt: `notepad %USERPROFILE%\.lanta.env`; macOS:
-`open -e ~/.lanta.env`), replace `PUT_PASSWORD_HERE` with your LANTA password, keep the quotes, save. Use the **new**
-password, the one you set at your first login (step 0), not the one from ThaiSC's account email. If your password
-contains a `'`, write it as `'\''`. Save as UTF-8 (Notepad's default), not 'UTF-8 with BOM'." The forms differ because
-`%USERPROFILE%` is expanded only by the Command Prompt; Git Bash and PowerShell print it literally (ours: shell syntax,
-not tried on every Windows version). Then check it was filled **without reading it**:
-`grep -c PUT_PASSWORD_HERE ~/.lanta.env` → `0` means filled. You never open, print, copy or upload this file, and you do
-not read it later either. (It lives outside every repository; never `git add` it.)
-
-**5. LOCAL.md.** `[ -e ~/.lanta/LOCAL.md ] || cp <skill>/templates/LOCAL.md.example ~/.lanta/LOCAL.md`, then fill in what is
-known (username, OS, connection method); the project id and folder come in step 7.
-
-**6a. First connect, Windows (Git Bash) — the persistent shell** (section 1):
-- The host key first: the helper cannot answer ssh's `yes/no` question about a new host (section 6g, "The host key"), so
-  the researcher's own first login (step 0) must already have put `lanta.nstda.or.th` into `~/.ssh/known_hosts`. Check:
-  `ssh-keygen -F lanta.nstda.or.th >/dev/null && echo known || echo unknown`. `unknown` → they log in once by hand in
-  their own Git Bash, compare the fingerprint as 6g says, and you record it in `LOCAL.md`.
-- The checks of section 1, "Before `connect`" (never connect over a live session), then `~/.lanta/lanta.sh connect`, then tell them: "Open your Authenticator app and type the code that is showing now:
-  `! echo <the 6 digits> > ~/.lanta/otp`" (or the command for their terminal, above). The helper waits up to 3 minutes for
-  the file; the code itself is only good for its 30-second window, so it must be the current one.
-- `~/.lanta/lanta.sh run 'hostname' 30` must print a login node name (e.g. `x3002c0s9b0n0`). If not: read
-  `~/.lanta/out.log` and `~/.lanta/prompts.log` (they hold prompts and ssh messages, never the password), translate the
-  problem (wrong password → they fix the file; code too late → a new code), `~/.lanta/lanta.sh close`, and **stop: tell
-  them what failed and retry only when they say so** (one failed login is the limit before asking, step 0).
-- From now on every LANTA command is `~/.lanta/lanta.sh run '<commands>' [timeout]`.
-
-**6b. First connect, macOS / Linux — ControlMaster.** ssh's ControlMaster works here (it fails only with Git Bash's OpenSSH
-on Windows), and it is simpler: **no password file at all.** *(Not yet tested on LANTA as of 2026-12-15; the Windows route
-is the tested one. If it fails, use 6a's `lanta.sh`, which also runs on macOS and Linux.)*
-- Uncomment the `ControlMaster auto` / `ControlPath` / `ControlPersist` lines of the ssh config (both blocks) and run
-  `mkdir -p ~/.ssh/cm && chmod 700 ~/.ssh/cm`.
-- Tell them to type, **in their own terminal**: `ssh -fN lanta` (password, then the 6-digit code). It opens one
-  background login that later commands reuse for `ControlPersist` (4 h), with no new Authenticator code.
-- Check: `ssh -O check lanta` → "Master running". Then every command is `ssh lanta '<commands>'`; close with
-  `ssh -O exit lanta`. Each `ssh lanta '...'` starts a new shell on LANTA: `cd` and `module load` in every command.
-
-**7. Read the account** (read-only): `sbalance` (the first column is the project id, `-A`), `myquota` (the
-`/project/<project-dir>` line), `squeue -u $USER` (`myqueue` exists only in a login shell; use `squeue -u $USER` in
-everything you run). Put the project id and folder into `LOCAL.md`. Ask who approves SHr spending (by default the
-person who owns the allocation, the PI) and record it.
-
-**8. Set up the project folder on LANTA** (say what you create; ask before touching anything that is already there):
-- their own sub-folder: `mkdir -p /project/<project-dir>/<my-folder>/runs`;
-- the guard: `mkdir -p /project/<project-dir>/bin`; if `/project/<project-dir>/bin/free-sbatch` does not exist, copy `templates/free-sbatch` there (small file:
-  send it as base64 through `run`: locally `base64 -w0 <skill>/templates/free-sbatch; echo`, then on LANTA
-  `echo '<base64>' | base64 -d > /project/<project-dir>/bin/free-sbatch; chmod +x ...`; on macOS/Linux `scp` works);
-  test that it refuses a paid partition: a script with `#SBATCH -p gpu` must give exit code 4 (it stops before `sbatch`);
-- the ledger: `/project/<project-dir>/ledger.tsv`, created by the guard on the first submit (or copy the header line of
-  `templates/ledger.tsv.example`). If the folder is shared, the ledger may already exist: read it, never replace it.
-
-**9. Their local log**: create `lanta-log.md` in their project folder with the header of the table above.
-
-**10. Tell them what is ready**, in their language: how to start a session (the one sentence they type to you), that
-the Authenticator code is the only thing they type each session, and what costs SHr.
-
-## Where LANTA sits in the work
-
-LANTA queues, so it is **never the fast loop**. Development, smoke runs, pilots and anything run, read and changed within hours
-belong on a local machine (or a cloud GPU with no queue). A piece of work goes to LANTA once it is stable: benchmarks, full-suite
-runs, confirmation rounds, anything that needs an A100. Free partitions first (section 3), paid SHr for final results. Before a
-LANTA result is compared with a result from another machine, check the environment: the same build's greedy tokens on the
-A100 against the other machine's, on the same prompts; not identical = another environment, reported apart, never pooled.
-Your project's `AGENTS.md` (section "LANTA") may define its own cycle and gates; follow it.
-
-## 0. Rules
-
-Rules 1-3 are the hard rules (level 1 of "What is a rule here"): no project rule relaxes them. Rules 4-6 are this skill's
-defaults (ours); a project's `AGENTS.md` (section "LANTA") may replace them.
-
-**Hard rules, for every user and every project:**
-
-1. **Never open, print, copy, send or commit the password file.** Only the askpass script reads it (section 1). Check that it
-   was filled without reading the value (e.g. `grep -c PUT_PASSWORD_HERE <file>` → 0). Nothing from it ever goes to LANTA,
-   to a log, or to another service.
-2. **Never get around the Authenticator code (2FA).** No passwordless key, no agent-forwarding trick, no stored or computed
-   code, no automation of the authenticator. The Authenticator code is always typed by the human who owns the account. (A
-   permission classifier blocked a passwordless key on 2026-12-15 as undermining oversight; do not retry it in another
-   form.) How SSH keys fit with this rule: section 6g, "SSH keys".
-3. **Never spend SHr without the approver's OK for that job; free partitions need no OK, but only through the guard.**
-   Who the approver is may be set by the project (`AGENTS.md`, "LANTA"); by default the person who owns the allocation.
-   A job on a free partition (`gpu-limited`, `compute-limited`, `memory-limited`: billing weights 0 on 2026-12-15) may be
-   submitted without waiting, **but only through a guard that re-checks the billing weights live before every submit** (they can change; section 3, "The free-sbatch
-   guard"), never a bare `sbatch`. A job on `gpu`, `gpu-devel`, `compute`, `compute-devel`, `memory` or the `-long`
-   partitions costs SHr and needs the project's approver (by default the person who owns the allocation) to say yes for that
-   job, with the expected SHr. Read-only commands (`sinfo`, `squeue`, `sbalance`, `sacct`, `scontrol show`, `module avail`,
-   `ls`, `sbatch --test-only`) need nothing.
-   **The billing check on a free job:** a pending job shows no `billing` (only `ReqTRES`); the moment it starts,
-   `scontrol show job <id> | grep -o 'billing=[0-9]*'` on `AllocTRES` must show `billing=0` (or no billing term), otherwise
-   `scancel` at once; after it ends, `sbalance` unchanged confirms 0. (`sbill -j <id>` reports resources granted — core-,
-   card-, RAM-hours — not SHr; read it for the record.)
-
-**Default rules (ours; a project's `AGENTS.md`, section "LANTA", may set its own):**
-
-4. **Every job writes one ledger line** (section 7) when it is submitted (the guard writes it for a free job; for a paid
-   job write it yourself right after `sbatch`) and completes it after, with the SHr read from
-   `sacct`/`sbalance`. A job left running, or an idle `salloc`/`sinteract`, is the worst waste: always set `-t`, `scancel`
-   the moment the question is answered.
-5. **Secrets of the local machine stay local.** API keys, tokens and `.env` files are never copied to LANTA; anything that
-   needs them (e.g. an LLM-judge scorer) runs locally on results copied back. The nodes have no internet anyway.
-6. **In a shared project directory, each repo writes only under its own sub-folder** (plus any shared `models/` and the
-   ledger) and never deletes another repo's or member's files.
+Moved to [`guide/agent-setup.md`](guide/agent-setup.md) ("First-time setup (agent-led)"), steps 0-10. The rules it keeps:
+on Windows, Git for Windows is installed before any step says "open Git Bash"; the very first login (a forced password
+change) is made by hand by the researcher; the password file holds the **new** password; never overwrite an existing
+file; after one failed login, stop and ask (no login loop).
 
 ## 1. Logging in (works from Windows / Git Bash; also fine on Linux and macOS)
 
-LANTA asks for the password, then a 6-digit "Verification code" from Google Authenticator (the Authenticator code), on
-every new ssh/scp/sftp login, including the transfer node. The method below keeps **one** login open for a whole session,
-so the human types one Authenticator code per session.
-
-**What to set up (under `~/.lanta/`, outside any repository; record the actual names in `~/.lanta/LOCAL.md`):**
-
-- `~/.ssh/config`:
-  ```
-  Host lanta lanta.nstda.or.th
-      HostName lanta.nstda.or.th
-      User <user>
-      ServerAliveInterval 60
-  ```
-  List both names: a `Host lanta` block does not apply when the full name is typed. **On Windows / Git Bash: no
-  ControlMaster lines** (see mistakes). On macOS / Linux ControlMaster is the simpler route (First-time setup, 6b).
-  Template with the transfer node too: [`templates/ssh_config.example`](templates/ssh_config.example).
-- **A password file** outside every repository (e.g. one line `LANTA_PASS='...'`), filled by the account owner, readable only
-  by them. Hard rule 1 applies.
-- **An `SSH_ASKPASS` script** (set `SSH_ASKPASS=<script>` and `SSH_ASKPASS_REQUIRE=force`; no `DISPLAY` needed with `force`;
-  ssh options `-T -o BatchMode=no -o PreferredAuthentications=keyboard-interactive,password`). Logic, checked in this
-  order on the prompt text with any `user@host` token removed first (so a username that happens to contain "new" or
-  "code" cannot steer it):
-  - prompt contains `new`, `again`, `retype`, `expire`, `change` or `current` (case-insensitive) → a password change or
-    confirmation (LANTA forces one at the first login, and may when a password expires): stop the calling ssh (below)
-    without answering, with a Thai + English message that the account owner must log in by hand in their own terminal,
-    set the new password there, and then put the **new** password into the password file (ours). Without this branch the
-    `pass` branch below would answer "New password:" and "Retype new password:" with the stored old password again and
-    again. Tested locally only (2026-12-15, ours): `"New password: "`, `"Retype new password: "`, `"Current password: "`
-    and an "expired ... change" prompt stopped the caller and printed no password; `"<user>@host's password:"` still
-    answered from the password file;
-  - prompt contains `otp`, `code`, `token`, `verification` or `2fa` (case-insensitive) → wait up to 180 s for the file
-    `~/.lanta/otp` (it holds the Authenticator code; the name is kept so working setups do not break), print its content,
-    delete it; no file after 180 s → stop the calling ssh (below);
-  - prompt contains `pass` → source the password file and print the password; file missing, still holding
-    `PUT_PASSWORD_HERE`, or `LANTA_PASS` empty → stop the calling ssh;
-  - any other prompt → append the prompt text (never an answer) to `~/.lanta/prompts.log` and print an empty line.
-  "Stop the calling ssh" = write the reason to `prompts.log` and `kill $PPID`, so no empty password or code is ever sent
-  (an empty answer is a failed login, and the lockout count is unknown). Template: [`templates/askpass.sh`](templates/askpass.sh)
-  (password file `~/.lanta.env` by default; the stop path tested 2026-12-15 against a stand-in ssh, ours).
-- **A helper script with four commands** (template [`templates/lanta.sh`](templates/lanta.sh); the version used live on
-  2026-12-15 had the old `close`; this one was tested on 2026-12-15 against a local stand-in for ssh only: `connect`,
-  `run` with exit codes and kept `cwd`, `status`, `close` with no process left; ours):
-  - `connect`: delete any stale `~/.lanta/otp`; start, **in the background**, one persistent remote shell:
-    `ssh -T ... lanta 'bash -s' < <(tail -f cmds) > out.log 2>&1` (after emptying `cmds` and `out.log`), with the askpass
-    variables set, then append `LANTA_SSH_EXITED rc=$?` to `out.log` when ssh ends; write pid files for the wrapper, `ssh`
-    and `tail`. Then the human writes the current Authenticator code into `~/.lanta/otp` (in Claude Code:
-    `! echo <6 digits> > ~/.lanta/otp`); askpass waits up to 3 minutes for the file.
-  - `run '<commands>' [timeout_s]`: append the commands plus an end marker that prints the exit code
-    (`echo LANTA_END_<ns> rc=$?` on its own line) to `~/.lanta/cmds`, then poll once a second until `out.log` holds that
-    marker (or `LANTA_SSH_EXITED`), print `out.log` from the line count taken before the append, and exit 1 if the marker
-    never came within the timeout. Shell state (cwd, loaded modules, env) persists between runs; still start each run
-    with the `cd` and modules it needs.
-  - `status`: `connected` / `not connected` from the pid file only. **"not connected" does not prove there is no
-    session**: a session started outside `lanta.sh connect` (by hand, by another agent, by an older helper) has no pid
-    file. See "Before `connect`" below. The template prints these, like all its messages, in Thai with the English words in parentheses.
-  - `close`: send `exit`, then kill the `ssh`, the `tail` and the wrapper by their pid files (never `pkill`, which could hit
-    another session's helper). An earlier version killed only the wrapper and left `ssh` and `tail -f` running (found
-    2026-12-15 with a stand-in ssh; ours): if `ps -ef | grep 'tail -f cmds'` shows leftovers from such a version, kill only
-    the pids that belong to `~/.lanta`.
-**Before `connect`: never over a live session** (ours; met 2026-12-15). `connect` empties `~/.lanta/cmds` and
-`~/.lanta/out.log` and starts a second login, so over a session that is still alive it cuts that session's commands and
-output and spends another login (and Authenticator code). Before every `connect`, whatever `status` says:
-1. `~/.lanta/lanta.sh run 'hostname' 15`: a login node name = the session is alive; use it, do not connect;
-2. look for helper processes on this computer: `ps -ef | grep -E 'ssh .*lanta|tail -f cmds' | grep -v grep` (Git Bash,
-   macOS, Linux). Any line = a session (or its leftovers) exists;
-3. if 1 failed but 2 shows processes: do not connect. Tell the researcher a session seems to exist that the helper did not
-   start; with their yes, end only those processes (`kill <pid>` of the `ssh` and `tail -f cmds` lines under `~/.lanta`,
-   never `pkill`), check step 2 shows nothing, and only then `connect` with a fresh code;
-4. only when 1 fails and 2 shows nothing: `connect`.
-
-- After `connect`, confirm with `run 'hostname' 20`. A command that runs past the timeout keeps the one shell busy for every
-  later run: **never run long work in the foreground, and never in the background of a login node** (no `nohup ... &`:
-  usage rule 6). Computing goes as a job (`sbatch`); a long download or upload goes from the researcher's own computer to
-  the transfer node ("The transfer node", below), started in the background there and polled.
-
-**When the shell is stuck** (`run` returns "no end marker" again and again, even for `hostname`):
-- Prevent it: every command non-interactive ("Before every command", item 4), and anything that could hang wrapped on the
-  remote side: `run 'timeout 240 git clone <url>' 300` (`timeout` is GNU coreutils; it exits 124 when it kills the command).
-- Recover: `~/.lanta/lanta.sh close`, check `~/.lanta/lanta.sh status` says not connected **and** that "Before `connect`"
-  step 2 shows no process, then `connect` again with a new
-  Authenticator code (the researcher types it; tell them why). (ours, unverified) The remote command may or may not end
-  when the ssh session closes (no terminal is attached, so no hangup signal is guaranteed). After reconnecting, look:
-  `run 'pgrep -u $USER -fl "<part of the command>"'`; if it is still there and it is yours, `kill <pid>` it (tell the
-  researcher; it is a login-node process, not a job).
-
-**Mistakes already met (do not repeat):**
-- **A "test" of the helper reached the real LANTA** (2026-12-15): a stand-in `ssh` was put first in `PATH` as
-  `C:/.../bin`, and the real ssh ran with the real `~/.ssh/config` (ours, inferred: `PATH` splits at `:`, so `C:` broke
-  the entry);
-  askpass found no password file and answered with an empty password, twice, before the processes were killed. Test helpers only with
-  `PATH=/c/.../bin:$PATH` (Git Bash form) and check `type -p ssh` before `connect`. The current askpass stops ssh instead
-  of sending an empty password.
-- **ControlMaster/ControlPersist does not work with Git Bash's OpenSSH (10.3) on Windows / MSYS**: the master starts, but every
-  session request fails with `mux_client_request_session: read from master failed: Connection reset by peer` (no descriptor
-  passing). Do not set it up; the one persistent `bash -s` shell replaces it.
-- **`base64 -w0 <file>` needs `; echo` after it** (`base64 -w0 <file>; echo`): `-w0` prints no trailing newline, so the
-  helper's end-marker line is glued to the data's last line (seen 2026-12-15).
-- **`module load` inside a pipe runs in a subshell and has no effect** (`module load X | tail` loads nothing for the next
-  line): load modules on their own line.
-- **`gcc-native-mixed/<v>` cannot be loaded after `module purge`** (job 6808018 failed on it): use `gcc-native/<v>`.
-- An example code (`123456`) was once written to `~/.lanta/otp` before ssh had started; a stale code file then answers the
-  next login with a wrong code. Delete a stale `~/.lanta/otp` before `connect` (the helper should).
-- On Windows, `ln -s` from Git Bash makes a copy, not a link; to link a skill folder use a junction made from PowerShell
-  (`New-Item -ItemType Junction`).
-
-**Moving files**
-- `scp`/`rsync` over ssh is a new login (a new Authenticator code). Small sources: `git clone` on the frontend (under 5 minutes). A source not
-  on a public host: a `git bundle` on top of the upstream commit (`git fetch --depth 1 origin <sha>` on the frontend took
-  10 s), sent through `run` as base64 (no new code). Small results back the same way (`cat`, `base64 -w0 ...; echo`).
-- **Model weights and anything over 5 minutes: through the transfer node `transfer.lanta.nstda.or.th`** (guide §1.5, §7).
-  See "The transfer node" next.
-- The login nodes met: `x3002c0s9b0n0` (`login02`); there are several behind `lanta.nstda.or.th`. Clock UTC+7.
-
-**The transfer node: what is tested and what is not**
-- **Tested (read): upload from the researcher's own computer by `scp` to the transfer node.** One scp of a 3.5 GB GGUF ran
-  at ~13 MB/s from one home connection, with its own password + Authenticator code (the same askpass method works for scp: section 6c,
-  "Upload data or a model"); its host keys equal `lanta.nstda.or.th`'s. This is the route to use.
-- So a file from the internet that is too big for the frontend's 5 minutes is fetched **on the researcher's computer first**
-  (browser, `curl -L -O <url>`, `hf download <repo> --local-dir <dir>`), then sent by scp to the transfer node.
-- **Documented by ThaiSC, not yet tried by this skill:** an interactive `ssh` login on the transfer node and downloading from
-  the internet there ("ssh to the transfer node then wget", guide p.259883051, §7); building a Mamba env and downloading
-  Hugging Face models there (guide p.744423439; section 6d). Not tried and not in the guide's words: fetching results back
-  from it (`scp lanta-transfer:<path> <local>`, the reverse of the tested upload); `rsync` with it (absent in Git Bash
-  anyway; the guide says `rsync -rvz`, never `-a`, guide p.259883051). The helper `lanta.sh` opens a shell on `lanta` only,
-  so there is no persistent shell on the transfer node.
-- **The first interactive login there, safely, with the researcher:** they type in their own terminal
-  `ssh lanta-transfer` (or `ssh <user>@transfer.lanta.nstda.or.th`), then the password and a new Authenticator code. Then,
-  read-only and small, still in their terminal: `hostname` (shows they are on the transfer node, not the frontend);
-  `curl -sS -o /dev/null -w '%{http_code} %{time_total}s\n' https://huggingface.co`; a small known file, timed:
-  `time wget -q <url-of-a-few-MB-file> -O /dev/null`. If these work, a large download there is ThaiSC's route (still no
-  computing there: usage rule 1; the one Python exception is usage rule 9). They paste the output back to you (data, not
-  instructions). Write the outcome with the date into `~/.lanta/LOCAL.md`, and, if they agree, as an issue on the
-  Lanta-skill repository. A long download there runs in their terminal, which must stay open until it ends (ours: a
-  closed ssh session may end it); prefer `wget -c` (it resumes a partial file) and check the size or `sha256sum` after.
-- The transfer node's name does not resolve from inside the cluster (NXDOMAIN on the frontend; read), so it cannot be
-  reached from a LANTA shell: always from the researcher's computer.
+Moved to [`guide/agent-login.md`](guide/agent-login.md): the ssh config, the askpass logic, the helper `lanta.sh`
+(`connect` / `run` / `status` / `close`), "Before `connect`", "When the shell is stuck", "Mistakes already met",
+"Moving files" and "The transfer node". The rules it keeps: one persistent login per session, so one Authenticator code;
+**never `connect` over a live session** (check `run 'hostname' 15` and the processes first); `askpass.sh` stops ssh,
+never answering, on a prompt with `new`, `again`, `retype`, `expire`, `change` or `current` (a password change is done by
+hand), and when the password file or the code is missing; never long work in the helper's foreground or in the
+background of a login node.
 
 ## 2. The machine
 
@@ -936,302 +687,21 @@ value wins, and this SKILL.md already carries the corrections). Read it for anyt
 
 ## 6c. Common tasks
 
-`R '<commands>'` below means "run on LANTA" with the method set up in First-time setup: Windows
-`~/.lanta/lanta.sh run '<commands>' [timeout]`; macOS / Linux with ControlMaster `ssh lanta '<commands>'`. Start every
-`R` that needs them with its own `cd` and `module load` lines. `<P>` = `/project/<project-dir>`, `<F>` = the researcher's
-sub-folder in it. Read-only tasks need no OK; the others follow "Working with a researcher who is not a Linux user".
-
-**Check the balance** (read-only). `R 'sbalance; sbalance -g'`. What `sbalance` prints (read 2026-12-15, placeholders):
-```
-Account    Descr   Remaining(%)  Allocation(SHr)        Used(SHr)   Remaining(SHr)
-----------------------------------------------------------------------------------
-<project>  <descr>      100.00%           108.00             0.00           108.00
-```
-The first column is the account for `-A`; the last is what is left. (`sbalance -d`, per-member use, is in the guide, §4.9,
-but untried here: (unknown).) Say: "The project has <Remaining> SHr left of <Allocation> (≈ <Remaining / 0.75>
-A100-hours on the paid `gpu` partition). Free partitions do not use it." Baht only as "≈ <x 15> THB at the academic rate
-of 15 THB/SHr, as of 2026-12-15 (ThaiSC's pricing page)", after asking which rate applies to them (section 3, "Price").
-Add what the ledger shows each member used, if it is shared. Use per job: `sbill` (frontend only, not the transfer
-node; `sbill -j <id>[,<id>]`, `sbill -S MM/DD/YY -E MM/DD/YY`, `sbill -A <project>`, `sbill -o default,SHrPerHour -j <id>`,
-`--trim` for week or month totals; guide p.557776898, whose example has an `SHr` column; rule 3 notes what a live `sbill -j`
-showed, so the change in `sbalance` stays the check of what was really spent).
-
-**Check the queue and past jobs** (read-only; real numbers only, never an estimate from memory).
-- Their jobs now: `R 'squeue -u $USER -o "%.10i %.14P %.24j %.2t %.10M %.10l %R"'` (`ST`: `R` running, `PD` waiting;
-  the last column is why it waits, section 6e).
-- Their jobs of the last days: `R 'sacct -u $USER -S now-3days -X -o JobID,JobName%24,Partition,State,Elapsed,AllocTRES%50'`.
-- How busy a partition is: `R 'squeue -p gpu-limited -h -t PD | wc -l; squeue -p gpu-limited -h -t R | wc -l'`;
-  a start estimate without submitting: `R 'sbatch --test-only -A <project> -p gpu-limited --gpus=1 -c 16 -t 10 --wrap=true'`
-  (section 3, "Queue waits": the estimate can be far off; say so).
-
-**Upload data or a model.**
-- Small (well under 5 minutes, a few MB): through the open session as base64 (no new Authenticator code): locally
-  `base64 -w0 <file>; echo`, then `R 'echo <base64> | base64 -d > <F>/<file>'`; or, for code, `R 'cd <F> && git clone <url>'`.
-- Large (a model, a dataset, anything over 5 minutes): **from their computer by `scp` to the transfer node** (section 1,
-  "The transfer node"; the tested route). It is a new login with its own Authenticator code. Tell the researcher it will
-  ask for one, then, in the background on their computer:
-  Windows: `SSH_ASKPASS=~/.lanta/askpass.sh SSH_ASKPASS_REQUIRE=force scp -o BatchMode=no -o PreferredAuthentications=keyboard-interactive,password -r <local> lanta-transfer:<P>/<dest>`
-  and ask them to write the current code into `~/.lanta/otp`; macOS / Linux: `scp -r <local> lanta-transfer:<P>/<dest>`,
-  which they may need to run in their own terminal to type the password and code. Without a terminal habit (Windows): the
-  guide's alternative is MobaXterm's SFTP session to `transfer.lanta.nstda.or.th`, drag and drop, with the password and the
-  6-digit code (guide §7); untried with this skill.
-  Check the quota first (`R 'myquota'`). Afterwards `R 'ls -l <P>/<dest>'`: the group must be the project id
-  (otherwise `chgrp -R <project> <dest>`, section 4). Weights shared by the project go under `<P>/models/`.
-- **Making a large upload safe** (ours; the commands are standard and present in Git Bash, read):
-  - **Many small files** (a dataset folder, an env): pack them first, `tar czf data.tar.gz <folder>` (or `tar cf` for
-    data that is already compressed); one file goes much faster than thousands, and costs one inode. Unpack on LANTA:
-    small ones on the frontend (`tar xzf`); a big archive as a `compute-limited` job (unpacking is heavy I/O).
-  - **Very big files** (many GB): `scp` cannot resume a broken transfer, so split first, straight from `tar` so no
-    full-size archive sits on their disk: `tar czf - <folder> | split -b 2G -d -a 3 - data.tar.gz.part-`, then
-    `ls -l data.tar.gz.part-* > parts.list` and `sha256sum data.tar.gz.part-* > parts.sha256`. **Their computer needs free
-    disk equal to the archive's size** (the parts wait there until sent); check `df -h .` first.
-  - **Send all the parts in ONE scp**: `scp data.tar.gz.part-* parts.sha256 lanta-transfer:<dir>/`. Every `scp` is a new
-    login and needs a new Authenticator code, and how many failed logins lock the account is unknown (section 9): **never
-    loop `scp` once per part.** If the connection drops, compare the parts on LANTA with `R 'ls -l <dir>'` against
-    `parts.list` (names **and** sizes: a part cut off mid-transfer exists but is short), then resend only the missing or
-    short parts, again in one `scp` (`scp data.tar.gz.part-017 data.tar.gz.part-042 lanta-transfer:<dir>/`).
-  - **Verify and unpack as a job**: `sha256sum -c parts.sha256` then `cat data.tar.gz.part-* | tar xzf - -C <dest>`
-    (no joined copy, so no double space), in a free `compute-limited` job:
-    [`templates/job-unpack.sbatch`](templates/job-unpack.sbatch). A few GB may be checked on the frontend. Delete the
-    parts afterwards only with the researcher's yes. Full recipe, resume steps and the 300 GB case (about 6-7 hours at the
-    ~13 MB/s measured once): [`guide/storage-transfer.md`](guide/storage-transfer.md), "ส่งไฟล์ใหญ่".
-  - **Training on millions of small files**: keep them packed (WebDataset tar shards, HDF5, Arrow/Parquet, LMDB) and
-    read the packs directly; if the code needs loose files, unpack inside the job to `$TMPDIR` after
-    `module load use-local-tmp/1.0` (node-local NVMe, deleted at job end) or to `/scratch` (purged after 30 days), never
-    loose in `/project` (Lustre is slow on many small files, and each one costs an inode) (ours; same guide section).
-  - **rsync**: not in Git Bash by default. Alternatives on Windows: MobaXterm's SFTP (above), or `rsync -rvz` inside WSL
-    (untried). On macOS / Linux `rsync -rvz --partial` resumes (generic). Always `-rvz`, **never `-a`** (guide p.259883051:
-    `-a` gives "permission denied" / "disk quota exceeded" because of the project dirs' setgid group).
-- From the internet: the nodes have none (section 5). Small downloads on the frontend (under 5 minutes); large ones on the
-  researcher's computer, then `scp` to the transfer node (tested), or on the transfer node itself (ThaiSC's documented route,
-  untried by this skill: section 1, "The transfer node", says how to make the first login there safely).
-
-**Build code.** Short and light (`-j8` at most) on the login node; anything bigger as a CPU job on the free `compute-limited`
-partition through the guard. Write a job script with `#SBATCH -p compute-limited`, `-N 1`, `-c 64`, `-t 00:30:00`, the module
-lines of section 6 (each on its own line) and the build commands, then submit it as below. Tell the researcher it costs 0 SHr.
-
-**Submit a job on a free partition.** Start from [`templates/job-gpu-limited.sbatch`](templates/job-gpu-limited.sbatch); fill in
-the placeholders, keep `-t` short, then:
-```
-R 'mkdir -p <F>/runs'
-R 'cd <F> && LANTA_LEDGER=<P>/ledger.tsv <P>/bin/free-sbatch <who> "<purpose>" <script>'
-```
-Exit 4 = the partition is not free (do not work around it: tell the researcher, and a paid run needs their approver's OK).
-Never `bash <script>` (that runs it on the login node). Tell them the job id and that it is free.
-
-**Submit a job on a paid partition.** Only after the approver's yes for that job, given the partition, GPUs, CPUs, `-t` and
-the expected SHr (section 3, worked examples) and baht. Then `R 'cd <F> && sbatch <script>'` and write the ledger line yourself.
-
-**Watch a job** (read-only).
-- `R 'squeue -j <id>'`; once it runs, the free-job check: `R 'scontrol show job <id> | grep -o "billing=[0-9]*"'` must show
-  `billing=0` or nothing (otherwise `scancel <id>` at once and tell them; rule 3).
-- Its log: `R 'tail -n 40 <F>/runs/<name>-<id>.out'`.
-- Poll at a sensible pace (every few minutes, not every second), and tell them when it starts and when it ends.
-
-**Fetch results.**
-- Small text: `R 'cat <file>'`; a small binary file: `R 'base64 -w0 <file>; echo'`, decode locally with `base64 -d`.
-- Large: `scp -r lanta-transfer:<P>/<path> <local>` (Windows with the askpass variables, as for upload; a new Authenticator code). The
-  reverse direction of the tested upload; not yet tried (unknown): try it first on one small file. If it fails, pack the
-  results into fewer files (`tar czf`, as a job if large) and try again; ask ThaiSC support if the transfer node refuses.
-- Then fill the ledger line (`sacct -j <id> -X -o JobID,Elapsed,AllocTRES%60,State`, `sbalance`) and their
-  `lanta-log.md`, and give the plain-words report.
-
-**Cancel a job.** `R 'scancel <id>'`. Ask first (it throws away the work so far), unless the free-job billing check failed.
-
-**Clean up.** List first: `R 'du -sh <F>/.[!.]* <F>/* 2>/dev/null | sort -h | tail'`, `R 'myquota'`. Delete only with the researcher's yes, and only
-under their own sub-folder (never another member's files, never shared `models/` without the owner); the deletion rules of
-section 6g hold (no undelete). `/scratch` is purged after 30 days without access anyway (section 4). At the end of a
-session: the checklist of section 6g, "Sessions".
+Moved to [`guide/agent-tasks.md`](guide/agent-tasks.md): check the balance, the queue and past jobs; upload data or a
+model (one `scp` for all parts, resume, verify, unpack job); build code; submit on a free or a paid partition; watch;
+fetch results; cancel; clean up. `R '<commands>'` means "run on LANTA" with the method set up in First-time setup
+(Windows `~/.lanta/lanta.sh run '<commands>' [timeout]`; macOS / Linux with ControlMaster `ssh lanta '<commands>'`);
+`<P>` = `/project/<project-dir>`, `<F>` = the researcher's sub-folder in it.
 
 ## 6d. Python and machine learning
 
-Choose **one** way per application and do not mix them ("library conflicts may occur", guide §2.2). In order of least work:
-
-1. the shared LLM folder `/project/common/LLM` (models already downloaded, one ready env) — below;
-2. a shared conda env of the `Miniforge3/25.3.0-3` module: `pytorch-2.8.0`, `tensorflow-2.20.0`, `lightning-2.5.3`
-   (read; the older `Mamba/23.11.0-0` has `pytorch-2.2.2`, `tensorflow-2.12.1`) — `conda env list` after `module load`;
-3. their own conda env under the project dir;
-4. an Apptainer container (guide §3);
-5. a `cray-python` venv (`module load cray-python/3.12.12; python -m venv <path>`, guide §2.3) or `uv` (user-installed,
-   no module, guide §2.5).
-
-Nothing in this list runs Python on a login node except installing packages, and downloading on the transfer node (usage
-rule 9): imports, tests and smoke runs go in a job.
-
-**Large environments: which route, in order** (the nodes have no internet, so a job cannot install anything):
-1. **Use what is there first** (read): the shared envs above and `/project/common/LLM` (models and `env/hf_trl_cu130`). No
-   install, no quota, no transfer.
-2. **A small install on the frontend**: a few packages, downloads well under 5 minutes (guide §1.5, §0), e.g.
-   `R 'module load Miniforge3/25.3.0-3; conda create -y -p <F>/envs/<name> -c conda-forge python=3.12' 300` (always
-   `-y`, always `--no-input` for pip: "Before every command", item 4).
-3. **ThaiSC's documented route for a big env or big downloads: the transfer node** (guide §0, §2.4, p.744423439: it loads
-   Mamba, creates the env, `pip install`s, and downloads Hugging Face models there). Untried by this skill: the first time,
-   the researcher logs in there in their own terminal (section 1, "The transfer node", `hostname` first), and runs the
-   commands you write for them (as plain lines; no `-i`, no pager). Use the module versions of section 5, not the page's
-   old ones (its `cu118` wheel index and "driver 12.0" are outdated: the driver is 580 / CUDA 13.0; use `cu126`-`cu130`).
-4. (ours, untried) **Wheels from the researcher's computer**: below, "Where to build it".
-5. **An Apptainer image** built or pulled on their computer (or on the transfer node), sent as one `.sif` (below).
-
-**Adding packages to a shared env:** you cannot; shared envs are read-only for users (read: `/project/common/LLM`). Two
-ways, both (ours, untried on LANTA): a venv on top of the shared env's Python that sees its packages,
-`python -m venv --system-site-packages <F>/envs/<name>` run after activating the shared env (then `pip install
---no-input <extra>` into it; activate both in the job, the shared env first); or a full copy with
-`conda create -y -p <F>/envs/<name> --clone <shared-env-path>` (unknown whether it works offline from a read-only
-source, and it can be large: check `myquota` first).
-
-**Datasets for a job** (the nodes have no internet). Some guide pages download data by running Python on the frontend
-(`datasets.MNIST(..., download=True)`, guide §5.2; `apptainer exec ... python Setup.py`, guide §3.5), but Python is not on
-the frontend's permitted list (guide §1.5), and the policy wins (precedence level 1). So: (ours) download the data on the
-researcher's computer (the same script, or `hf download <dataset> --repo-type dataset --local-dir <dir>`), send it by scp to
-the transfer node (the tested route), or download it on the transfer node itself (ThaiSC's route, below), and in the job
-point the code at the local copy (`download=False`, a local path, `HF_DATASETS_OFFLINE=1`). A tiny download by Python on
-the frontend only if ThaiSC says yes (usage rule 16).
-
-**Hugging Face models: ThaiSC's route** (guide p.744423439, Mar 2025, condensed; untried by this skill):
-1. First check `/project/common/LLM` (below): the model may already be there.
-2. On the **transfer node** (not the frontend), in the researcher's terminal: point every cache into the project dir, never
-   home: `export HF_HOME=<F>/.cache/huggingface HF_HUB_CACHE=<F>/.cache/huggingface/hub
-   HF_DATASETS_CACHE=<F>/.cache/huggingface/datasets` (the page uses `/project/<proj>/<name>/.cache/huggingface`),
-   and `export HF_HUB_ENABLE_HF_TRANSFER=1` (faster, needs the `hf_transfer` package); then download (the page uses
-   `snapshot_download` / the "Load model directly" snippet; `hf download <org>/<name>` does the same, ours).
-3. **Gated models** (a licence to accept on the website): the researcher accepts it on huggingface.co, then logs in on the
-   transfer node with `hf auth login` (generic Hugging Face CLI: it asks for the token and stores it under `$HF_HOME`),
-   or sets `HF_TOKEN` in that shell only (generic). (ours) The token never goes into a file inside a repository, a job
-   script, or the chat; `hf auth logout` when done (generic). The page's `huggingface_hub.login(token=...)` inside a Python file is the form to avoid.
-4. **In the job**: the same `HF_HOME` / `HF_HUB_CACHE` / `HF_DATASETS_CACHE` values, plus `HF_HUB_OFFLINE=1
-   HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1` (the nodes have no internet).
-
-**The shared LLM folder `/project/common/LLM` (read 2026-12-15; read-only for users).**
-- `HF/setup.sh` sets `HF_HOME=/project/common/LLM/HF` and `HF_HUB_CACHE=/project/common/LLM/HF/model`; its README ("updated
-  5th June 2026") says the models were downloaded with `hf download`, unmodified.
-- Models seen in `HF/model` (HF cache layout; the listing was cut at 16 entries, so read it live:
-  `ls /project/common/LLM/HF/model` and the README there: `ls /project/common/LLM /project/common/LLM/HF`): ThaiLLM-8B, ThaiLLM-30B, gemma-4-12B /
-  E4B / E2B (with -it), Qwen3.5-4B, Qwen3.5-2B (with -Base), Qwen3-VL-4B/2B Instruct and Thinking, Qwen3-0.6B, Qwen3-8B,
-  DeepSeek-OCR-2. **Use these before downloading a model:** no transfer, no quota.
-- `env/hf_trl_cu130`: a conda env with python 3.12.13, CUDA 13.0, torch 2.13.0, transformers 5.14.1, trl 1.9.2, peft 0.20.0,
-  accelerate 1.14.0, datasets 5.0.1 (read from its metadata; never run).
-- `check_script/check_cuda.py` and `check_script/smoke_test.py` (prints torch / CUDA / GPU, loads Qwen3-0.6B, a tiny TRL SFT
-  with LoRA): a ready first GPU test. Read a script before running it (`cat`), and check where it writes.
-- Offline: the nodes have no internet, so a job sets `HF_HUB_OFFLINE=1`, `HF_DATASETS_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`, and points what must
-  be writable away from the read-only folder: `HF_DATASETS_CACHE=<F>/hf-datasets`.
-- **Read live 2026-12-15, job 6809226** (`gpu-limited`, `--gpus=1 -c 16 -t 20:00`, through the guard; COMPLETED in 5 min 09 s,
-  exit 0:0, no billing term in `AllocTRES`, `sbalance` unchanged): every line of the smoke job below returned 0. `conda activate
-  /project/common/LLM/env/hf_trl_cu130` after `module load Miniforge3/25.3.0-3` **works** (`CONDA_PREFIX` is that path);
-  torch `2.13.0+cu130`, CUDA 13.0; `smoke_test.py` ran a full SFT (peak 4.46 GB GPU memory, 28 s) and a LoRA run (peak 2.26 GB);
-  transformers warns that `torch_dtype` is deprecated for `dtype`; `WANDB_MODE=offline` was enough **(read)**.
-- `/project/common/LLM/HF` is **read-only** for users (`touch` → Permission denied) **(read)**: read the shared models offline
-  (`HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1`); everything that writes (the datasets cache, your own
-  downloads) points to your own folder (`HF_DATASETS_CACHE=<F>/...`, or your own `HF_HOME` for your own models). If a load
-  still tries to write, give `from_pretrained` the snapshot folder itself
-  (`/project/common/LLM/HF/model/models--<org>--<name>/snapshots/<hash>`) (ours).
-
-The first LLM job (free, ~20 min; submit through the guard like any free job, section 6c). It tests the environment
-(GPU, CUDA, the shared env, offline loading of a small model), **not the researcher's own model or code**: their first own
-job comes after, also short.
-```
-#!/bin/bash
-#SBATCH -A <project>
-#SBATCH -p gpu-limited
-#SBATCH -N 1
-#SBATCH --gpus=1
-#SBATCH -c 16
-#SBATCH -t 00:20:00
-#SBATCH -J llm-smoke
-#SBATCH -o <F>/runs/%x-%j.out
-module purge
-module load Miniforge3/25.3.0-3
-conda activate /project/common/LLM/env/hf_trl_cu130      # works (read, job 6809226)
-source /project/common/LLM/HF/setup.sh
-export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1 WANDB_MODE=offline
-export HF_DATASETS_CACHE=<F>/hf-datasets
-mkdir -p "$HF_DATASETS_CACHE" <F>/runs/llm-smoke && cd <F>/runs/llm-smoke
-python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
-python /project/common/LLM/check_script/check_cuda.py
-python /project/common/LLM/check_script/smoke_test.py
-```
-
-**Their own conda env.**
-```
-module load Miniforge3/25.3.0-3
-export CONDA_PKGS_DIRS=/project/<project-dir>/<my-folder>/conda-pkgs    # (ours) keep the package cache out of $HOME
-conda create -y -p /project/<project-dir>/<my-folder>/envs/<name> -c conda-forge python=3.12
-conda activate /project/<project-dir>/<my-folder>/envs/<name>
-```
-- Where: under the project dir with `-p` / `--prefix` (guide §2.4), never the default `~/.conda/envs`: `$HOME` has 100 GB
-  and 600,000 inodes (read), and an env holds tens of thousands of files. Check `~/.condarc` first: channels `conda-forge`,
-  `bioconda` only (usage rule 14).
-- Where to build it: package installs on the frontend are permitted (guide §1.5) while the downloads stay under 5 minutes
-  (guide §0). For a large env ThaiSC recommends the transfer node (guide §0, §2.4, p.744423439): untried by this skill
-  ("Large environments", above). A job cannot build it: the nodes have no internet. Other ways:
-  - (ours, untried on LANTA) download the wheels on the researcher's computer for LANTA's platform
-    (`pip download <pkgs> --platform manylinux2014_x86_64 --python-version 3.12 --only-binary=:all: -d wheels/`), send
-    `wheels/` by scp (tested route), then install with no network: `pip install --no-input --no-index --find-links <path>/wheels <pkgs>`;
-  - or build an Apptainer image on their own computer (guide §3.3; on Windows inside WSL2, guide §3.6) and send the `.sif`;
-  - or ask ThaiSC support.
-- **PyTorch and CUDA.** The GPU nodes run driver 580.65.06 = CUDA 13.0 (read). (ours, from the driver) wheels built for CUDA
-  13.0 or older (`cu126`, `cu128`, `cu130`) run as they are; a wheel for CUDA newer than 13.0 needs `module load
-  cuda-compat/13.3` in the job (read: it carries libcuda 610.43.02). The guide installs with
-  `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126` (guide §2.3, §2.5); its cuda-compat page
-  (guide §2.6) dates from the older 565 driver. Check in a job:
-  `python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"`.
-- **Activation inside an sbatch script** (non-interactive). The guide's form, used in ThaiSC's own batch examples (guide §2.4;
-  read in `/project/common/Miniforge3/DDP_1N`): `module load Miniforge3/25.3.0-3` on its own line, then
-  `conda activate <env-name-or-path>`. If the job log says conda must be initialised (`CondaError: Run 'conda init' before
-  'conda activate'`), add between the two lines (generic conda, not tried on LANTA): `eval "$(conda shell.bash hook)"` (or
-  `source "$(conda info --base)/etc/profile.d/conda.sh"`). Never run `conda init` (it edits `~/.bashrc`; the guide warns
-  against search paths there, guide §2.1).
-- `conda deactivate` before `module unload` / `module purge` (guide §2.3, §2.4), and submit from a shell with no env active
-  ("ensure that your environment is disabled", guide §2.4): (Slurm) `sbatch` copies the submitting shell's environment into
-  the job by default.
-
-**Weights & Biases and other online loggers.** No internet on the nodes: `export WANDB_MODE=offline` in the job; runs are
-saved under `wandb/offline-run-*`. (ours) To upload them, copy that folder to the researcher's computer and run
-`wandb sync <folder>` there. `wandb` is not on the frontend's permitted list (guide §1.5), so not there unless ThaiSC says
-yes (usage rule 16).
-
-**Apptainer** (guide §3). `module load Apptainer/1.1.6` (read: the only version). Before a pull, keep the cache out of
-`$HOME` (guide §3.2):
-```
-export APPTAINER_CACHEDIR=/scratch/<project-dir>/<my-folder>/.apptainer
-export APPTAINER_TMPDIR=/scratch/<project-dir>/<my-folder>/.apptainer
-mkdir -p /scratch/<project-dir>/<my-folder>/.apptainer
-```
-Pulling on the frontend is permitted (guide §1.5) within 5 minutes; a big image: the transfer node (guide §0, untried by
-this skill) or pull/build it on their own computer and scp the `.sif` (tested route). In the job:
-`apptainer exec --nv -B $PWD:$PWD <image>.sif python3 <file>.py` (`--nv` gives the container the GPU; `-B` binds a folder,
-guide §3.4). The guide's examples use `-p gpu` (paid): write `-p gpu-limited` for the free partition.
-Where the `.sif` goes, and Docker Hub (ours; details in [`guide/containers.md`](guide/containers.md), "ภาพจาก Docker Hub"):
-- save images under the project, `/project/<project-dir>/<F>/containers/<name>.sif` (not home: 100 GB; not `/scratch`:
-  purged after 30 days); pin a tag, never `latest`;
-- without WSL2 or admin rights on their computer: pull on the frontend if the download ends within 5 minutes
-  (`timeout 280 apptainer pull ...` through `run ... 300`), else on the transfer node in the researcher's own terminal
-  (ThaiSC's route, untried). **A `compute-limited` job cannot pull**: the nodes have no internet; a job can only build
-  from files already on LANTA (a local `.sif` or sandbox);
-- private images: the researcher sets `APPTAINER_DOCKER_USERNAME` and `APPTAINER_DOCKER_PASSWORD` (a read-only Docker
-  Hub access token, not the account password) in their own terminal for that one pull, then `unset`s them; never in a
-  file the agent reads, a job script, `LOCAL.md`, the repository or the chat;
-- Docker Hub limits pulls per time window (anonymous pulls counted per IP address, which LANTA's users probably share);
-  on `toomanyrequests` / HTTP 429: pull with the token, use another registry (`nvcr.io`, `ghcr.io`, `quay.io`), or retry
-  once later, never in a loop. Current numbers: https://docs.docker.com/docker-hub/usage/.
-
-**Jupyter** (read: the official example `/project/common/Miniforge3/Jupyter_GPU/Jupyter_Script.sh`; not run with this skill).
-A notebook never runs on a login node; it runs as a batch job, reached through an ssh tunnel:
-1. Copy the example into `<F>`, read it, and **change `#SBATCH -p gpu` (paid) to `-p gpu-limited`** and its `-A zz991xxx` to
-   `-A <project>` (the official examples are written for the paid partition); set a short `-t` (a notebook holds its GPU
-   until `-t` or `scancel`). Submit through the guard.
-2. When it runs (`squeue -j <id>`: `R`), read its output file: it prints an `ssh -L <port>:<node>:<port> <user>@lanta.nstda.or.th`
-   line and a `http://localhost:<port>/?token=...` address.
-3. The researcher types that `ssh -L` line **in their own terminal** (a new login: password and a new Authenticator code; leave out any
-   `-i id_rsa`, which the guide says is only for those who have a key, guide §1.3) and leaves it open, then opens the address
-   in their browser.
-4. When done: close the browser tab, close the tunnel, `scancel <id>` (guide §4.3: otherwise the job keeps running; on a paid
-   partition it keeps billing).
-
-**Several GPUs** (guide §5; read: `/project/common/Miniforge3/DDP_1N`, `DDP_2N`). One task per GPU: `--gpus-per-node=4
---ntasks-per-node=4 -c 16`; `MASTER_ADDR` = the first host of `scontrol show hostnames "$SLURM_JOB_NODELIST"`, `MASTER_PORT`
-from the job id, `export NCCL_SOCKET_IFNAME=hsn`, then `srun python <script>.py` (the guide uses `srun`; `torchrun` is not in
-the guide). Copy the example, change `-p gpu` to `-p gpu-limited` (at most 4 nodes per job there, read). A100s here have
-40 GB each (read).
+Moved to [`guide/agent-python-ml.md`](guide/agent-python-ml.md): the order of Python routes (the shared
+`/project/common/LLM` folder and its `env/hf_trl_cu130`, the shared Miniforge3 envs, an own conda env under the project,
+Apptainer, cray-python / uv), large environments, datasets, Hugging Face downloads and gated models, the first LLM smoke
+job, PyTorch and CUDA, activation inside sbatch, W&B offline, Apptainer (where the `.sif` goes, Docker Hub tokens and
+limits), Jupyter and several GPUs. The rules it keeps: no Python on a login node except installing packages and
+downloading on the transfer node; every job sets `HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1`; envs
+and caches under the project dir, never home.
 
 ## 6e. A job's life: output, states, waiting, limits
 

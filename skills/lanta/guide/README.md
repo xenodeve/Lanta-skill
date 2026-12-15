@@ -40,3 +40,15 @@
 | Apptainer (container) | [`containers.md`](containers.md) |
 | โปรแกรมเคมีและ CAE | [`apps-chemistry-cae.md`](apps-chemistry-cae.md) |
 | ชีวสารสนเทศ ภูมิอากาศ (WRF) และ how-to อื่น ๆ | [`apps-bio-climate.md`](apps-bio-climate.md) |
+
+## หัวข้อของ SKILL.md ที่ย้ายมาไว้ที่นี่ (ไม่ใช่หน้าคู่มือ ThaiSC)
+
+สี่ไฟล์นี้คือหัวข้อยาว ๆ ของ [`../SKILL.md`](../SKILL.md) ที่ย้ายมาทั้งหัวข้อโดยไม่แก้เนื้อหา เพื่อให้ SKILL.md สั้นลง เขียนเป็นภาษาอังกฤษสำหรับ agent
+และใช้ป้ายแบบ SKILL.md (`(read)`, `(ours)`, ...) ไม่ใช่ป้ายในวงเล็บเหลี่ยมของบทข้างบน SKILL.md ยังมีหัวข้อสั้น ๆ ที่บอกกฎหลักของแต่ละไฟล์
+
+| หัวข้อใน SKILL.md | ไฟล์ |
+|---|---|
+| Local setup, First-time setup (agent-led) | [`agent-setup.md`](agent-setup.md) |
+| 1. Logging in: ssh config, askpass, `lanta.sh`, transfer node | [`agent-login.md`](agent-login.md) |
+| 6c. Common tasks | [`agent-tasks.md`](agent-tasks.md) |
+| 6d. Python and machine learning | [`agent-python-ml.md`](agent-python-ml.md) |
