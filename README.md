@@ -33,8 +33,8 @@ skill สำหรับ AI coding agent (Claude Code, Codex หรือ agent 
 
 ## ติดตั้ง
 
-ตัว skill คือโฟลเดอร์ [`skills/lanta`](skills/lanta) เริ่มจากเอา repo นี้ลงเครื่องก่อน กดปุ่ม **Code** สีเขียวบนหน้า GitHub ของ repo นี้
-แล้วเลือก Download ZIP หรือ copy URL ไปใช้กับ `git clone` ก็ได้ จากนั้นทำตามนี้
+ตัว skill คือโฟลเดอร์ [`skills/lanta`](skills/lanta) เริ่มจากเอา repo นี้ลงเครื่องก่อน ด้วย
+`git clone https://github.com/xenodeve/Lanta-skill` หรือกดปุ่ม **Code** สีเขียวแล้วเลือก Download ZIP ก็ได้ จากนั้นทำตามนี้
 
 **Claude Code** ให้ copy หรือ link โฟลเดอร์ไปไว้ที่ `~/.claude/skills/lanta`
 

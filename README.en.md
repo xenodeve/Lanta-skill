@@ -35,7 +35,7 @@ a LANTA account and a project, and you want to run your code on the A100 nodes w
 
 ## Install
 
-The skill is the folder [`skills/lanta`](skills/lanta). Get this repository (the green **Code** button on its GitHub page: Download ZIP, or copy the URL for `git clone`),
+The skill is the folder [`skills/lanta`](skills/lanta). Get this repository (`git clone https://github.com/xenodeve/Lanta-skill`, or Download ZIP from the green **Code** button),
 then:
 
 **Claude Code** — copy or link the folder to `~/.claude/skills/lanta`.
