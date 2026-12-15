@@ -74,7 +74,9 @@ rec "cuda-compat/13.0 13.3 | Apptainer/1.1.6 | PrgEnv-cray/8.7.0 (login default)
 rec "cray-python/3.9.13.1 3.10.10 3.11.7 3.12.12 (default 3.12.12) | EasyBuild/4.7.0 4.9.4 5.2.0 (default 5.2.0) | cpe default 26.03"
 # module เป็น shell function จึงต้องเรียกผ่าน bash -lc
 timeout 14 bash -lc 'module -t avail Miniforge3 Mamba Miniconda cuda cuda-compat Apptainer PrgEnv-cray PrgEnv-nvidia PrgEnv-nvhpc cray-python EasyBuild cpe libfabric 2>&1' </dev/null 2>&1 \
-  | grep -v '^$' | sed 's/^/  live: /' | head -n 300
+  | grep -E '^(Miniforge3|Mamba|Miniconda3?|cuda|cuda-compat|Apptainer|PrgEnv-[a-z]+|cray-python|EasyBuild|cpe|libfabric)(/|$)' \
+  | sed 's/^/  live: /' | head -n 80
+# ชื่อ "cpe" ไปตรงกับทุก module ที่ชื่อมี -cpeCray-/-cpeGNU- (หลายร้อยตัว) จึงกรองด้วยชื่อ module ตรง ๆ แบบด้านบน
 [ "${PIPESTATUS[0]}" = 124 ] && echo "  live: n/a (module timed out)"
 
 hdr "Balance  (verify: sbalance)"
