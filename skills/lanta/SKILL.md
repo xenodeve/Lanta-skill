@@ -77,6 +77,29 @@ not yet seen on LANTA. **(ours)** = this skill's own reading, inference or safet
 and run the read-only command given next to it to settle it. Where the guide and the live system disagree, the live system
 wins, and this file already carries the correction. An untagged machine fact in a table or section headed "(read)" is (read).
 
+## Before doing X, read guide/Y.md (routing)
+
+[`guide/`](guide/README.md) mirrors ThaiSC's official guide chapter by chapter (Thai first; every page listed in
+[`coverage.md`](coverage.md) with its status and a live re-check). Read the chapter before the task; this file's rules win
+over any page's example (precedence below).
+
+| Before you ... | Read |
+|---|---|
+| help with an account, a project, the portal, the first login, the Authenticator app, VS Code / MobaXterm | [`guide/access-login.md`](guide/access-login.md) |
+| run anything on a login node; after a maintenance; write to support | [`guide/policy-support.md`](guide/policy-support.md) |
+| move data, check or fix a quota | [`guide/storage-transfer.md`](guide/storage-transfer.md) |
+| write, submit, watch, cancel a job; an array; `sinteract` | [`guide/slurm-jobs.md`](guide/slurm-jobs.md) |
+| estimate or check SHr (`sbalance`, `sbill`) | [`guide/billing.md`](guide/billing.md) |
+| load modules; ask for licensed software | [`guide/modules-software.md`](guide/modules-software.md) |
+| compile, MPI, EasyBuild, Intel compilers | [`guide/compilers-mpi.md`](guide/compilers-mpi.md) |
+| set up Python (Mamba / Miniforge, cray-python, uv, Jupyter) | [`guide/python.md`](guide/python.md) |
+| GPUs, PyTorch, multi-GPU / NCCL, Hugging Face, shared LLMs | [`guide/gpu-ai.md`](guide/gpu-ai.md) |
+| Apptainer containers | [`guide/containers.md`](guide/containers.md) |
+| run a chemistry or CAE application | [`guide/apps-chemistry-cae.md`](guide/apps-chemistry-cae.md) |
+| run a bioinformatics, climate/WRF or other how-to application | [`guide/apps-bio-climate.md`](guide/apps-bio-climate.md) |
+| decode an error | section 6f here, then [`guide/faq-troubleshooting.md`](guide/faq-troubleshooting.md) |
+| rely on a version, limit or partition | `templates/lanta-facts-check.sh` (read-only; prints the live values beside the recorded ones) |
+
 ## What is a rule here, and what is guidance (precedence)
 
 This is the one statement of precedence; every other place in this file follows it.
@@ -321,7 +344,8 @@ chmod +x ~/.lanta/lanta.sh ~/.lanta/askpass.sh
 **Helpers from before this version** (setup never overwrites them): `grep -c ssh.pid ~/.lanta/lanta.sh` → `0` = the old
 `lanta.sh`, whose `close` leaves `ssh` and `tail` running; `grep -c stop_ssh ~/.lanta/askpass.sh` → `0` = the old
 `askpass.sh`, which answers with an empty password or code instead of stopping. Tell the researcher, and with their yes,
-while not connected (`~/.lanta/lanta.sh status` → not connected): keep a copy (`cp ~/.lanta/lanta.sh ~/.lanta/lanta.sh.old`,
+while not connected (`~/.lanta/lanta.sh status` → not connected, and section 1 "Before `connect`" steps 1-2 show no
+session): keep a copy (`cp ~/.lanta/lanta.sh ~/.lanta/lanta.sh.old`,
 the same for `askpass.sh`), copy the new templates over, then check the `LANTA_PASS_FILE=` line of the new `askpass.sh`
 against the old one (a researcher may have moved the password file, section 6g).
 
@@ -348,7 +372,7 @@ known (username, OS, connection method); the project id and folder come in step 
   the researcher's own first login (step 0) must already have put `lanta.nstda.or.th` into `~/.ssh/known_hosts`. Check:
   `ssh-keygen -F lanta.nstda.or.th >/dev/null && echo known || echo unknown`. `unknown` → they log in once by hand in
   their own Git Bash, compare the fingerprint as 6g says, and you record it in `LOCAL.md`.
-- `~/.lanta/lanta.sh connect`, then tell them: "Open your Authenticator app and type the code that is showing now:
+- The checks of section 1, "Before `connect`" (never connect over a live session), then `~/.lanta/lanta.sh connect`, then tell them: "Open your Authenticator app and type the code that is showing now:
   `! echo <the 6 digits> > ~/.lanta/otp`" (or the command for their terminal, above). The helper waits up to 3 minutes for
   the file; the code itself is only good for its 30-second window, so it must be the current one.
 - `~/.lanta/lanta.sh run 'hostname' 30` must print a login node name (e.g. `x3002c0s9b0n0`). If not: read
@@ -477,12 +501,24 @@ so the human types one Authenticator code per session.
     marker (or `LANTA_SSH_EXITED`), print `out.log` from the line count taken before the append, and exit 1 if the marker
     never came within the timeout. Shell state (cwd, loaded modules, env) persists between runs; still start each run
     with the `cd` and modules it needs.
-  - `status`: `connected` / `not connected` from the pid file (a connection opened by hand has no pid file: try
-    `run 'hostname' 15` too). The template prints these, like all its messages, in Thai with the English words in parentheses.
+  - `status`: `connected` / `not connected` from the pid file only. **"not connected" does not prove there is no
+    session**: a session started outside `lanta.sh connect` (by hand, by another agent, by an older helper) has no pid
+    file. See "Before `connect`" below. The template prints these, like all its messages, in Thai with the English words in parentheses.
   - `close`: send `exit`, then kill the `ssh`, the `tail` and the wrapper by their pid files (never `pkill`, which could hit
     another session's helper). An earlier version killed only the wrapper and left `ssh` and `tail -f` running (found
     2026-12-15 with a stand-in ssh; ours): if `ps -ef | grep 'tail -f cmds'` shows leftovers from such a version, kill only
     the pids that belong to `~/.lanta`.
+**Before `connect`: never over a live session** (ours; met 2026-12-15). `connect` empties `~/.lanta/cmds` and
+`~/.lanta/out.log` and starts a second login, so over a session that is still alive it cuts that session's commands and
+output and spends another login (and Authenticator code). Before every `connect`, whatever `status` says:
+1. `~/.lanta/lanta.sh run 'hostname' 15`: a login node name = the session is alive; use it, do not connect;
+2. look for helper processes on this computer: `ps -ef | grep -E 'ssh .*lanta|tail -f cmds' | grep -v grep` (Git Bash,
+   macOS, Linux). Any line = a session (or its leftovers) exists;
+3. if 1 failed but 2 shows processes: do not connect. Tell the researcher a session seems to exist that the helper did not
+   start; with their yes, end only those processes (`kill <pid>` of the `ssh` and `tail -f cmds` lines under `~/.lanta`,
+   never `pkill`), check step 2 shows nothing, and only then `connect` with a fresh code;
+4. only when 1 fails and 2 shows nothing: `connect`.
+
 - After `connect`, confirm with `run 'hostname' 20`. A command that runs past the timeout keeps the one shell busy for every
   later run: **never run long work in the foreground, and never in the background of a login node** (no `nohup ... &`:
   usage rule 6). Computing goes as a job (`sbatch`); a long download or upload goes from the researcher's own computer to
@@ -491,7 +527,8 @@ so the human types one Authenticator code per session.
 **When the shell is stuck** (`run` returns "no end marker" again and again, even for `hostname`):
 - Prevent it: every command non-interactive ("Before every command", item 4), and anything that could hang wrapped on the
   remote side: `run 'timeout 240 git clone <url>' 300` (`timeout` is GNU coreutils; it exits 124 when it kills the command).
-- Recover: `~/.lanta/lanta.sh close`, check `~/.lanta/lanta.sh status` says not connected, then `connect` again with a new
+- Recover: `~/.lanta/lanta.sh close`, check `~/.lanta/lanta.sh status` says not connected **and** that "Before `connect`"
+  step 2 shows no process, then `connect` again with a new
   Authenticator code (the researcher types it; tell them why). (ours, unverified) The remote command may or may not end
   when the ssh session closes (no terminal is attached, so no hangup signal is guaranteed). After reconnecting, look:
   `run 'pgrep -u $USER -fl "<part of the command>"'`; if it is still there and it is yours, `kill <pid>` it (tell the
@@ -556,7 +593,7 @@ so the human types one Authenticator code per session.
 | System | HPE Cray EX235n, AMD EPYC 7713 64C 2 GHz, NVIDIA A100 40GB, Slingshot-11; Rmax 8.15 PFlop/s, Rpeak 13.77 **(secondary: TOP500)**; 704 A100 **(secondary: NSTDA)** = 176 GPU nodes x 4, which matches `sinfo` (174 `gpu` + 2 `gpu-devel`) **(read)** |
 | OS | SLES 15-SP7, kernel 6.4.0 **(read)** |
 | GPU node | 4x A100, 64 CPUs, 514,400 MB RAM, `TmpDisk=0` (no node-local disk in Slurm: data comes from Lustre), no node features **(read)** |
-| A100 | **NVIDIA A100-SXM4-40GB, 40,960 MiB, driver 580.65.06, CUDA 13.0** (`nvidia-smi` in job 6807771 on x1001c2s4b0n0, 2026-12-15) **(read)**. `nvidia-smi` lists all 4 cards of the node even when the job holds 1: use the card Slurm gives (`CUDA_VISIBLE_DEVICES`), never pick one by index |
+| A100 | LANTA's GPU nodes all have **4x NVIDIA A100-SXM4 40 GB** (the read jobs saw `A100-SXM4-40GB`, 40,960 MiB; Slurm lists `gpu:a100:4` on `gpu`, `gpu-devel` and `gpu-limited` and no other GPU type, no node feature tells cards apart; ThaiSC's spec page p.733085704 says "4x Nvidia A100" without the size); compute capability 8.0, bf16 supported; **driver 580.65.06, CUDA 13.0** (`nvidia-smi` in jobs 6807771 and 6809226, 2026-12-15) **(read)**. verify: `sinfo -o '%P %D %G'`, and `nvidia-smi` inside a job. `nvidia-smi` lists all 4 cards of the node even when the job holds 1 (job 6809226 with `--gpus=1` got `CUDA_VISIBLE_DEVICES=2`; torch saw only that card) **(read)**: use the card Slurm gives, never pick one by index. Plan for a model plus its KV cache fitting 40 GB per GPU |
 | Compute node | 128 CPUs, 256,000 MB RAM, no GPU **(read)** |
 | Memory node | 128 CPUs, 4,114,500 MB RAM **(read)** |
 | `/dev/shm` | GPU node: **252 GB** tmpfs (job 6807771) **(read)**; login node 126 GB. A RAM copy of a model there is possible (counts against the job's memory) |
@@ -816,7 +853,8 @@ Full official guide, condensed with commands and source URLs: [`reference-offici
 every checkable statement was checked on the live system on 2026-12-15 (`> Live check` lines; 22 found OUTDATED — the live
 value wins, and this SKILL.md already carries the corrections). Read it for anything not below. The order of a piece of work:
 
-1. **Check the login works:** `run 'hostname' 15` with your helper; if not connected, `connect` (section 1).
+1. **Check the login works:** `run 'hostname' 15` with your helper; only if that fails, the checks of section 1, "Before
+   `connect`" (a live session can exist with no pid file), then `connect`.
 2. **Read the state:** `sbalance` (balance; `-g` GPU estimate), the ledger, `myquota`, `squeue -u $USER`. LANTA tools: `sbill`
    (`sbill -j <jobid>`, `sbill -S <start> -E <end> -A <project>`), `sinteract` (`-A <project>` skips the account menu),
    `sbalance`, `myquota` (frontend only). `myqueue` is only a login-shell alias for `squeue -u $USER` (absent in a non-login
@@ -1017,9 +1055,16 @@ the frontend only if ThaiSC says yes (usage rule 16).
   with LoRA): a ready first GPU test. Read a script before running it (`cat`), and check where it writes.
 - Offline: the nodes have no internet, so a job sets `HF_HUB_OFFLINE=1`, `HF_DATASETS_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`, and points what must
   be writable away from the read-only folder: `HF_DATASETS_CACHE=<F>/hf-datasets`.
-- (unknown) Whether the activation path below is right, and whether the Hugging Face libraries run with a read-only
-  `HF_HOME` (lock files, token file). Settle both with the smoke job below; if loading fails on a write, give
-  `from_pretrained` the snapshot folder itself (`/project/common/LLM/HF/model/models--<org>--<name>/snapshots/<hash>`).
+- **Read live 2026-12-15, job 6809226** (`gpu-limited`, `--gpus=1 -c 16 -t 20:00`, through the guard; COMPLETED in 5 min 09 s,
+  exit 0:0, no billing term in `AllocTRES`, `sbalance` unchanged): every line of the smoke job below returned 0. `conda activate
+  /project/common/LLM/env/hf_trl_cu130` after `module load Miniforge3/25.3.0-3` **works** (`CONDA_PREFIX` is that path);
+  torch `2.13.0+cu130`, CUDA 13.0; `smoke_test.py` ran a full SFT (peak 4.46 GB GPU memory, 28 s) and a LoRA run (peak 2.26 GB);
+  transformers warns that `torch_dtype` is deprecated for `dtype`; `WANDB_MODE=offline` was enough **(read)**.
+- `/project/common/LLM/HF` is **read-only** for users (`touch` → Permission denied) **(read)**: read the shared models offline
+  (`HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1`); everything that writes (the datasets cache, your own
+  downloads) points to your own folder (`HF_DATASETS_CACHE=<F>/...`, or your own `HF_HOME` for your own models). If a load
+  still tries to write, give `from_pretrained` the snapshot folder itself
+  (`/project/common/LLM/HF/model/models--<org>--<name>/snapshots/<hash>`) (ours).
 
 The first LLM job (free, ~20 min; submit through the guard like any free job, section 6c). It tests the environment
 (GPU, CUDA, the shared env, offline loading of a small model), **not the researcher's own model or code**: their first own
@@ -1036,7 +1081,7 @@ job comes after, also short.
 #SBATCH -o <F>/runs/%x-%j.out
 module purge
 module load Miniforge3/25.3.0-3
-conda activate /project/common/LLM/env/hf_trl_cu130      # (unknown) path; see above
+conda activate /project/common/LLM/env/hf_trl_cu130      # works (read, job 6809226)
 source /project/common/LLM/HF/setup.sh
 export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1 WANDB_MODE=offline
 export HF_DATASETS_CACHE=<F>/hf-datasets
@@ -1202,7 +1247,7 @@ was not seen on LANTA it is marked (Slurm) or (generic); the wording may differ 
 | `module: command not found` (job log) | the job's shell has no module setup. Not expected: `#!/bin/bash` jobs loaded modules fine (read: the build jobs) | try `#!/bin/bash -l` as the first line (the guide's first-job template uses it, guide §4.2); whether it fixes this is (unknown) |
 | `CondaError: Run 'conda init' before 'conda activate'` (generic) | conda's shell function is not set up | section 6d, activation |
 | `ModuleNotFoundError` / `error while loading shared libraries: libX.so` | a module or env not loaded in the job | load the same modules as at build time (guide §2.7: `ldd $(which <prog>)` shows what is missing) |
-| `torch.OutOfMemoryError: CUDA out of memory` (generic) | the model or batch does not fit 40 GB (read: A100 40 GB, not 80) | smaller batch with gradient accumulation, bf16, gradient checkpointing, a smaller model, or more GPUs |
+| `torch.OutOfMemoryError: CUDA out of memory` (generic) | the model or batch does not fit the A100's 40 GB (read) | smaller batch with gradient accumulation, bf16, gradient checkpointing, a smaller model, or more GPUs |
 | `Illegal instruction (core dumped)` (generic) | built for a CPU with instructions the node lacks (`-march=native` elsewhere, or on another machine) | rebuild on LANTA with `-DGGML_NATIVE=OFF` or the `craype-x86-milan` target; no hand-set `-march` (guide §2.7) |
 | `Disk quota exceeded` | `$HOME` full (100 GB, 600,000 files, read), or files with the wrong group counted there (guide §6.1) | section 4, "When a quota is full" (wrong group, caches in home, many small files: `tar` them; never other members' files) |
 | `Permission denied (publickey,keyboard-interactive)` / `Permission denied, please try again.` (login) | wrong password or Authenticator code, or the code came late | **stop after one failure and ask**; find the cause without reading the password file (First-time setup, step 0) |
@@ -1376,8 +1421,6 @@ Two warnings when reading them (ours, from reading them):
 - `/scratch` per-project quota; whether the 30-day purge (guide) is still enforced.
 - Whether `gpu-limited` stays free (the guard checks every time), and how long its queue really takes for longer jobs.
 - The foreign-company rate (not on the pricing page).
-- Whether `/project/common/LLM/env/hf_trl_cu130` activates by that path, and whether the Hugging Face libraries run with the
-  read-only shared `HF_HOME`: the smoke job of section 6d.
 - How many failed logins lock an account, and for how long: ask ThaiSC support (never test it).
 - How many 30-second windows of an Authenticator code LANTA accepts: ask ThaiSC support (never test it).
 - Whether LANTA still asks the Authenticator code after an SSH key is installed (guide-howto p.314343435 does not say): ask
