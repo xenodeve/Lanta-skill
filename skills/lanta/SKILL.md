@@ -38,6 +38,64 @@ updated (Slurm, drivers, CUDA, modules, partitions, free periods), and this file
 - Two things stay rules whatever changes: never get around the OTP, and never spend SHr without the approver's OK (the
   free-partition check before every submit exists exactly because billing can change).
 
+## LANTA's usage rules (ThaiSC policy) — follow every one
+
+These are ThaiSC's own rules (guide: "LANTA Frontend Usage Policy" v1.0.1, 29 Mar 2024, the permitted-programs page, the
+software guideline, the file-transfer and storage pages; full quotes in [`reference-official-guide.md`](reference-official-guide.md)
+sections 1, 1.5, 7, 8, 10). Unlike the version numbers above they are not guidance: break one and ThaiSC "reserves the right to
+terminate" the command, the transfer or the application. Policy can change too: after a long break read `cat /etc/motd` and
+the guide's policy page, and follow the newer text. Tell the researcher before an action this list forbids is even proposed.
+
+**Where things run**
+1. **Login nodes (frontend `lanta.nstda.or.th` and the transfer node) are shared by every LANTA user. No heavy task on
+   either.** "All computationally intensive tasks MUST submit to SLURM." No inference engine, model run, training, test
+   suite, benchmark, simulation or data processing on a login node, however short it looks.
+2. **The frontend is for these only:** preparing and submitting Slurm jobs; editing files (vim, nano); git; compiling
+   (keep it light: `make -j8` at most, EasyBuild `--parallel=N` with N < 8 — "the default 128 would put a burden on the
+   frontend node, prompting admins to kill your process"; a big build goes as a `compute-limited` job); building and
+   downloading packages (pip, EasyBuild, mamba) and Apptainer images; small transfers (scp, rsync, sftp) under 5 minutes;
+   managing files (cp, mv, ...); pre/post-processing only with programs on the permitted list (Nextflow as orchestrator
+   only, ASE `ase gui` only, Jmol; NCBI `prefetch` only on the transfer node). **Any other program is forbidden there.**
+3. **Always `sbatch <script>`, never `bash <script>` or `./<script>`** (those run it on the login node). Inside a job use
+   `srun` (not `mpirun`/`mpiexec`/`aprun`).
+4. **Never run anything on a compute node outside a job** ("Directly running job to computing unit(s) is NOT allowed"):
+   no `ssh` into a node to start work; use `sbatch`, or `sinteract`/`salloc` for an interactive job (which bills like any job).
+5. **No cron jobs on the frontend**, not even of permitted commands. A watcher that polls the queue runs on the
+   researcher's own computer, through the open session, never as a cron or a background loop on LANTA.
+6. **No long-running process left on a login node** (no `nohup` server, no notebook, no heavy editor server). A VS Code
+   remote server is not on the permitted list; prefer editing through the agent's session or vim/nano.
+
+**Moving data**
+7. **A transfer or download that takes more than 5 minutes is forbidden on the frontend.** Use the transfer node
+   `transfer.lanta.nstda.or.th` (high-speed internet; its own login and OTP; no `sbill`/`sinteract` there). Estimate first:
+   size ÷ measured speed (scp to the transfer node measured ~13 MB/s from one home connection, so ~4 GB is already over 5
+   minutes); if in doubt, use the transfer node.
+8. **No Git LFS** for large files (forbidden). Large weights and datasets go by scp/rsync to the transfer node, or are
+   downloaded on the transfer node.
+9. **Large conda/mamba environments and container pulls: prepare them on the transfer node** (the guide's advice).
+10. **Compute nodes have no internet.** Everything a job needs (weights, data, wheels, images) is staged before `sbatch`.
+
+**Storage**
+11. **`/scratch` is purged** of files not accessed for 30 days: results go under `/project/<project-dir>/`.
+12. **Files in the project dir must carry the project's group**, or they count against your 100 GB `$HOME` quota
+    (`chgrp -R <group>` / `chmod g+s` on directories; copy with `rsync -rvz`, not `-a`).
+
+**Software and accounts**
+13. **No unlicensed software** ("Unauthorized software installations are strictly prohibited"); licensed pre-installed
+    software needs permission, requested by the PI through ThaiSC support.
+14. **conda channels: `conda-forge` and `bioconda` only** — "default and anaconda channels have a service fee"; remove
+    `defaults` from `~/.condarc` and from environment files.
+15. **Use the project's account (`-A <project>`) for its own work only, and stay within what the project's PI approves.**
+    The researcher agreed to ThaiSC's usage policy and agreements when joining the project; the account and its login are
+    theirs alone (the agent never shares the password or an OTP, and never stores them in a repository).
+16. **Something not on these lists that seems fine for the frontend?** Ask ThaiSC first (`thaisc-support@nstda.or.th`), do
+    not try it.
+
+**Agent rules that follow from these** (this skill's own): check that a command is allowed on a login node before running
+it there; run anything else as a job; every job with `-t` set; never leave a long command in the foreground of the one
+persistent shell (submit it, or start a permitted long transfer on the transfer node and poll); cancel (`scancel`) the
+moment a job's question is answered.
+
 ## Local setup on this machine
 
 Before connecting, read `~/.lanta/LOCAL.md` (on Windows `%USERPROFILE%\.lanta\LOCAL.md`) if it exists. It holds what is

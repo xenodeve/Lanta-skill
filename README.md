@@ -46,6 +46,20 @@ skill สำหรับ AI coding agent (Claude Code, Codex หรือ agent 
 - **หาทางเลี่ยง OTP** ไม่ตั้ง key แบบไม่ต้องใส่รหัส ไม่เก็บรหัส OTP ไว้ใช้ซ้ำ คุณพิมพ์ OTP เองทุกครั้ง
 - ลบหรือเขียนทับไฟล์ ยกเลิกงานที่กำลังรัน หรือส่งข้อมูลออกไปที่อื่น โดยไม่ถามคุณก่อน
 
+## กฎของ LANTA ที่ agent ยึดตาม
+
+กฎของ ThaiSC ทุกข้อเขียนไว้ครบใน `SKILL.md` (หัวข้อ "LANTA's usage rules") และ agent ทำตามทุกข้อ ข้อที่เจอบ่อยมีดังนี้
+
+- **ห้ามรันงานหนักบน login node** ทั้ง `lanta.nstda.or.th` และ transfer node เพราะคนทั้งระบบใช้ร่วมกัน งานคำนวณทุกอย่างต้องส่งผ่าน Slurm (`sbatch`)
+  ห้ามใช้ `bash job.sh` และห้าม ssh เข้า compute node ไปรันเอง
+- **บน frontend ทำได้แค่งานเตรียม:** เขียน script, แก้ไฟล์, git, compile เบา ๆ, ติดตั้ง package, ย้ายไฟล์เล็ก และส่งงานเข้าคิว
+- **upload หรือ download ที่ใช้เวลาเกิน 5 นาที ห้ามทำบน frontend** ให้ไปทำที่ `transfer.lanta.nstda.or.th` แทน ห้ามใช้ Git LFS
+- **ห้ามตั้ง cron job และห้ามทิ้ง process ยาว ๆ ไว้บน login node**
+- **`/scratch` ลบไฟล์ที่ไม่ได้เปิดมา 30 วันทิ้ง** ผลงานต้องเก็บไว้ใต้ `/project/...`
+- **ห้ามติดตั้ง software ที่ไม่มี license** conda ใช้ได้แค่ channel `conda-forge` กับ `bioconda` เพราะ channel อื่นมีค่าบริการ
+
+ถ้าฝ่าฝืน ThaiSC มีสิทธิ์หยุดคำสั่งหรืองานนั้นได้ทันที
+
 ## ติดตั้ง
 
 ตัว skill คือโฟลเดอร์ [`skills/lanta`](skills/lanta) เริ่มจากเอา repo นี้ลงเครื่องก่อน ด้วย

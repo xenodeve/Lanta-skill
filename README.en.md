@@ -48,6 +48,23 @@ a LANTA account and a project, and you want to run your code on the A100 nodes w
 - **Get around the OTP.** No passwordless keys, no stored codes. You type each OTP.
 - Delete or overwrite your files, cancel a running job or send data elsewhere without asking.
 
+## LANTA's rules the agent keeps
+
+Every ThaiSC usage rule is written out in `SKILL.md` ("LANTA's usage rules"), and the agent keeps all of them. The ones met
+most:
+
+- **No heavy work on a login node** (`lanta.nstda.or.th` or the transfer node, shared by everyone): all computation goes
+  through Slurm (`sbatch`); never `bash job.sh`, never ssh into a compute node to run something.
+- **The frontend is only for preparing work:** scripts, editing, git, light compiling, installing packages, small file
+  moves, submitting jobs.
+- **Any upload or download that takes over 5 minutes is forbidden on the frontend:** use `transfer.lanta.nstda.or.th`.
+  No Git LFS.
+- **No cron jobs and no long-running processes on a login node.**
+- **`/scratch` deletes files not accessed for 30 days:** keep results under `/project/...`.
+- **No unlicensed software;** conda channels `conda-forge` and `bioconda` only (others charge a fee).
+
+ThaiSC may terminate a command or job that breaks them.
+
 ## Install
 
 The skill is the folder [`skills/lanta`](skills/lanta). Get this repository (`git clone https://github.com/xenodeve/Lanta-skill`, or Download ZIP from the green **Code** button),
