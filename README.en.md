@@ -10,6 +10,21 @@ them; you decide what to run and type only what must be yours: your password (in
 > **Unofficial.** This is not made or endorsed by ThaiSC. The official user guide is at
 > <http://thaisc.io/en/docs>. The machine and the user guide are by ThaiSC / NSTDA.
 
+## What it adds to the official guide
+
+The facts in this skill are not only a summary of ThaiSC's guide: every statement that could be checked was checked on the live
+system on 2026-12-15, and **22 were found outdated**, for example:
+
+- Slurm is **25.05.4** (the guide says 24.05).
+- The GPU driver is **580.65.06 / CUDA 13.0**, with `cuda/13.0` the default module (the guide says 565.57.01, CUDA up to 12.7).
+- A **free `gpu-limited` partition** exists (billing weight 0: A100s, up to 4 nodes, 1 day per job); the guide lists only two GPU partitions.
+- `compute-devel` has 5 nodes and no node cap per job (the guide says 2).
+- `sbalance` has a new column order, and `sbill -S/-E` mean something other than the guide says.
+
+It also holds what the guide does not say: how SHr is computed (read from `sbalance`'s source, with worked examples), measured
+queue waits, and the login problems met from Windows with their fixes. The full list is in
+[`skills/lanta/reference-official-guide.md`](skills/lanta/reference-official-guide.md) ("Live check summary").
+
 ## Who it is for
 
 Researchers in Thailand (and anyone else with a LANTA account) who use an AI coding agent and know little Linux: you have
