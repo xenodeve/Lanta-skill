@@ -65,7 +65,7 @@ open a terminal and type `ssh <your-username>@lanta.nstda.or.th`. Then start you
 
 > set me up to use LANTA
 
-(or in Thai: "ช่วยตั้งค่าให้ผมใช้ LANTA ได้"). The agent walks you through the setup, one step at a time. After that, each
+(or in Thai: "ช่วยตั้งค่าให้ใช้ LANTA ได้หน่อย"). The agent walks you through the setup, one step at a time. After that, each
 session starts with "connect to LANTA", and the only thing you type is the OTP, with the one command the agent shows you
 (in Claude Code: `! echo <6 digits> > ~/.lanta/otp`).
 

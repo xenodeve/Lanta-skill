@@ -19,8 +19,9 @@ if echo "$p" | grep -qi -E "otp|code|token|verification|2fa"; then
   for i in $(seq 1 180); do [ -s "$f" ] && break; sleep 1; done
   v=$(tr -d ' \r\n' < "$f" 2>/dev/null); rm -f "$f"; printf '%s\n' "$v"
 elif echo "$p" | grep -qi pass; then
-  # strip a UTF-8 BOM and Windows line ends (Notepad may add them) before reading the file
-  ( . <(sed '1s/^\xEF\xBB\xBF//; s/\r$//' "$LANTA_PASS_FILE"); printf '%s\n' "$LANTA_PASS" )
+  # ${...%$'\r'} drops a Windows line end that an editor such as Notepad may add.
+  # (Save the file as UTF-8 without BOM: a BOM breaks the first line.)
+  ( . "$LANTA_PASS_FILE"; printf '%s\n' "${LANTA_PASS%$'\r'}" )
 else
   echo "askpass: unknown prompt: $p" >> "$LANTA_DIR/prompts.log"; printf '\n'
 fi

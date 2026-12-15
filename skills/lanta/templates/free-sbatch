@@ -25,6 +25,7 @@
 # Test it before relying on it: `free-sbatch test 'guard test' <a script with -p gpu>` must exit 4.
 
 set -u
+set -f   # no filename expansion: values such as lanta-g-[032-174] must stay as written
 
 die() { local rc=$1; shift; echo "free-sbatch: $*" >&2; exit "$rc"; }
 clean() { printf '%s' "$1" | tr '\t\r\n' '   '; }   # keep one ledger row on one line
@@ -110,6 +111,9 @@ case "$jobid" in ''|*[!0-9]*) die 5 "sbatch gave no job id: $out" ;; esac
 # --- 5. Ledger ----------------------------------------------------------------------------------
 header=$'date\tjob_id\twho\tpartition\tgpus\ttime_limit\tpurpose\tapproved_by\test_SHr\tbalance_before\tactual_SHr\tstate'
 [ -s "$LANTA_LEDGER" ] || printf '%s\n' "$header" > "$LANTA_LEDGER"
+if [ "$(head -n 1 "$LANTA_LEDGER")" != "$header" ]; then
+  echo "free-sbatch: warning: the first line of $LANTA_LEDGER is not this guard's 12-column header; the new row may not line up." >&2
+fi
 printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
   "$(date '+%Y-%m-%d %H:%M')" "$jobid" "$who" "$part" "$(clean "$gpus")" "$(clean "$tlimit")" "$purpose" \
   "free: weights 0 checked $checked" "0" "$balance" "" "submitted" >> "$LANTA_LEDGER"

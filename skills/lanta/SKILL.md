@@ -1,6 +1,6 @@
 ---
 name: lanta
-description: Use before ANY work on the LANTA supercomputer (ThaiSC / NSTDA, Thailand) — logging in, running a command on the login node, copying files, building, downloading models, submitting or cancelling a Slurm job, or planning SU (SHr) spending. Holds what is known about LANTA, read on the live system: a login method that works from Windows / Git Bash (password file + OTP typed by a human + one persistent shell) and the mistakes already met, the hardware, every partition with its limits and billing, how SHr is computed (from sbalance's source) with worked examples, the price in baht, the free partitions and how to verify they are free before every submit, queue waits, storage, modules, an A100 (sm_80) build recipe, a job template, a job ledger, default rules for approvals, and the open unknowns. Written for researchers who are not Linux users: the agent runs and explains the commands, sets the machine up step by step, and the researcher only decides and types what must be theirs (the password into a local file, the OTP). Templates (helper scripts, ssh config, free-submit guard, job script, ledger) are in templates/. Machine-specific details (username, local paths, helper scripts) are read from ~/.lanta/LOCAL.md, never from this file. Triggers: "LANTA", "ThaiSC", "NSTDA supercomputer", "sbatch", "SHr/SU", "run on the A100 nodes", "supercomputer".
+description: Use before ANY work on the LANTA supercomputer (ThaiSC / NSTDA, Thailand) — logging in, running commands, copying files, building, submitting or cancelling Slurm jobs, or planning SHr spending. Written for researchers who are not Linux users: the agent runs and explains the commands and leads the setup; the human types only the password (into a local file) and the OTP. Holds what was read on the live system: a login method for Windows / Git Bash and macOS / Linux, the mistakes already met, hardware, partitions with limits and billing, how SHr is computed with worked examples, the price in baht, the free partitions and a guard that re-checks them before every submit, queue waits, storage, modules, an A100 (sm_80) build recipe, job and ledger templates, approval rules, open unknowns. Machine-specific details are read from ~/.lanta/LOCAL.md, never from this file. Triggers: "LANTA", "ThaiSC", "NSTDA supercomputer", "sbatch", "SHr/SU", "run on the A100 nodes", "supercomputer".
 ---
 
 # Using LANTA (ThaiSC / NSTDA)
@@ -43,7 +43,7 @@ Most LANTA users are researchers in their own field, not Linux administrators. Y
 - **Passwords and OTPs never go through the chat.** Never ask the researcher to paste a password or an OTP into the
   conversation, and never read the password file. The OTP goes only through one command they type themselves:
   - in Claude Code: `! echo <OTP> > ~/.lanta/otp` (the `!` runs it in the session's shell; the code still appears in the
-    transcript, but it is single-use and expires in 30 s);
+    transcript, but it is short-lived and used once);
   - in another agent, tell them the exact command for their own terminal: Git Bash, macOS or Linux
     `echo 123456 > ~/.lanta/otp` (with their 6 digits); Windows PowerShell
     `Set-Content -NoNewline -Encoding ascii -Path $HOME\.lanta\otp -Value 123456`.
@@ -130,7 +130,7 @@ person who owns the allocation, the PI) and record it.
 
 **8. Set up the project folder on LANTA** (say what you create; ask before touching anything that is already there):
 - their own sub-folder: `mkdir -p /project/<project-dir>/<my-folder>/runs`;
-- the guard: if `/project/<project-dir>/bin/free-sbatch` does not exist, copy `templates/free-sbatch` there (small file:
+- the guard: `mkdir -p /project/<project-dir>/bin`; if `/project/<project-dir>/bin/free-sbatch` does not exist, copy `templates/free-sbatch` there (small file:
   send it as base64 through `run`: locally `base64 -w0 <skill>/templates/free-sbatch; echo`, then on LANTA
   `echo '<base64>' | base64 -d > /project/<project-dir>/bin/free-sbatch; chmod +x ...`; on macOS/Linux `scp` works);
   test that it refuses a paid partition: a script with `#SBATCH -p gpu` must give exit code 4 (it stops before `sbatch`);
@@ -477,7 +477,7 @@ value wins, and this SKILL.md already carries the corrections). Read it for anyt
    `uv` / `cray-python` venvs per the guide).
 5. **Build** (section 6).
 6. **Report and get the OK where one is needed** (rule 3), with partition, GPUs, CPUs, `-t`, expected SHr.
-7. **Write the ledger line**, then submit (free partition: the guard; paid: `sbatch` after the OK). Never `bash job.sh`: that
+7. **Submit and write the ledger line** (free partition: the guard writes it; paid: `sbatch` after the OK, then write it yourself). Never `bash job.sh`: that
    runs on the frontend. GPU options as the guide writes them:
    `-p gpu -N 1 --gpus-per-node=<n> --ntasks-per-node=<n> -c 16 -t <hh:mm:ss> -A <project> -J <name>`. Use `srun` inside the
    job for multi-task launches (never `mpirun`/`mpiexec`). Interactive work (approved like any job on a paid partition):
