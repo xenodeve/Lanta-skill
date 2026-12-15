@@ -149,7 +149,7 @@ verify: `module -t avail VASP` · `module spider VASP/6.5.1-GNU-cpu_vtst`
   verify: `module -t avail libfabric` · `ls /opt/cray/pe/hdf5-parallel/1.14.3.9/intel/2025.0/lib/`
 - **NVIDIA (`PrgEnv-nvidia` + `cuda/12.X`)**: error `libcudart.so.13: cannot open shared object file` → ใส่
   `export LD_LIBRARY_PATH=$CRAY_LD_LIBRARY_PATH:${LD_LIBRARY_PATH}` ใน job ก่อนรัน VASP (ดูต้นเหตุได้ด้วย `ldd $(which vasp_std)`)
-- `libfabric/1.22.0` ถูกเอาออกแล้ว [อ่านสดแล้ว / read live] verify: `module -t avail libfabric`
+- `libfabric/1.22.0` ถูกเอาออกแล้ว (Update Notice #2/2026, p.1817706497) [จากคู่มือ ยังไม่ได้ลอง / guide, untried]; ค่าเริ่มต้นตอน login คือ `libfabric/2.3.1` [อ่านสดแล้ว / read live] verify: `module -t avail libfabric`
 - เจอปัญหาหลังปิดปรับปรุงให้แจ้ง `thaisc-support@nstda.or.th`
 
 ## Gaussian (p.260472893)

@@ -441,7 +441,7 @@ verify: `module -t avail cpeIntel` (ดูว่า 23.09 ยังมีอย�
 ที่มา / source: https://thaisc.atlassian.net/wiki/spaces/PREP/pages/355532801 · แก้ล่าสุด / modified 2023-12-22 · อ่าน / read 2026-12-15
 
 MPAS (Model for Prediction Across Scales) ("Updated: 22 December 2023") [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
-- module: `module purge`, `ParallelIO/2.6.2-cpeIntel-23.09`, `METIS/5.1.0-cpeIntel-23.09`; `export PIO=` ตามด้วยตัวแปร root ของ module ParallelIO (ชื่อ `EBROOT` ต่อด้วย `PARALLELIO` ตามแบบ EasyBuild; verify: `module show ParallelIO/2.6.2-cpeIntel-23.09`), `NETCDF=${CRAY_NETCDF_HDF5PARALLEL_PREFIX}`, `PNETCDF=${CRAY_PARALLEL_NETCDF_PREFIX}`, `OPENMP=true` (ไม่ใส่ `~/.bashrc`; ห้ามเว้นวรรครอบ `=`)
+- module: `module purge`, `ParallelIO/2.6.2-cpeIntel-23.09`, `METIS/5.1.0-cpeIntel-23.09`; `export PIO=${EBROOTPARALLELIO}` (verify: `module show ParallelIO/2.6.2-cpeIntel-23.09`), `NETCDF=${CRAY_NETCDF_HDF5PARALLEL_PREFIX}`, `PNETCDF=${CRAY_PARALLEL_NETCDF_PREFIX}`, `OPENMP=true` (ไม่ใส่ `~/.bashrc`; ห้ามเว้นวรรครอบ `=`)
   verify: `module -t avail ParallelIO` · `module -t avail METIS`
   (toolchain `cpeIntel-23.09` เป็นชุดเดียวกับที่ ThaiSC ย้ายสูตร WRF ออกไปแล้ว ถ้าไม่มีแล้วต้องหา build ใหม่ [ของเรา / ours])
 - source: `wget https://github.com/MPAS-Dev/MPAS-Model/archive/refs/tags/v8.0.1.tar.gz`, `tar xzf`, `mv MPAS-Model-8.0.1 MPAS` (รุ่นอื่นดูที่ releases)

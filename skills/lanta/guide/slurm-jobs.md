@@ -139,7 +139,7 @@ squeue -u $USER          # เช็กว่าหายไปแล้ว
 5. ดูสถานะด้วย `myqueue` (หรือ `squeue -u $USER`)
 6. ดูผลด้วย `cat slurm-<jobid>.out` (ไม่ใส่ `-o` ผลจะไปอยู่ในโฟลเดอร์ที่สั่ง `sbatch`)
 
-โฟลเดอร์ `/project/common/Introduction-to-LANTA` มีอยู่จริง [อ่านสดแล้ว / read live] แต่ไฟล์ข้างในยังไม่ได้เปิดดู [ของเรา / ours]
+`/project/common/Introduction-to-LANTA/firstJob/submit.sh` มีอยู่จริงและตรงกับในหน้า (บรรทัด account เป็นตัวอย่าง, `-p compute`) [อ่านสดแล้ว / read live] (`../reference-official-guide.md` §4.2)
 verify: `ls /project/common/Introduction-to-LANTA/firstJob/`
 
 สคริปต์ในหน้าใช้ `#SBATCH -p compute` **[เสียเงิน / PAID]** และ account ตัวอย่าง (แทนด้วย `-A <project>`) [จากคู่มือ ยังไม่ได้ลอง / guide, untried]

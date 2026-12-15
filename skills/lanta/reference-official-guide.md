@@ -90,7 +90,8 @@ New facts the guide lacks:
 - `/project/common/` also holds `LLM/` (`check_script`, `env`, `HF`, `SFT-example`), `Apptainer/template-script.sh`, `Mamba`, `Miniforge3`.
 - motd support links: `http://thaisc.io/en/docs` (user guide), Facebook `@thaisupercomputer` for announcements.
 
-Not checkable from the frontend: GPU memory (40/80 GB), the GPU node's running driver, NVMe size, internet on compute nodes, the
+Not checkable from the frontend (all settled later the same day inside free jobs 6807771 and 6809226: every GPU node is 4x NVIDIA
+A100-SXM4 40 GB, Slurm lists only `gpu:a100:4`; driver 580.65.06; NVMe 787 GB; no internet on GPU nodes): GPU memory, the GPU node's running driver, NVMe size, internet on compute nodes, the
 transfer node itself (its name is NXDOMAIN in the cluster's internal DNS; it resolves publicly), frontend
 policy texts, portal/support processes, purge enforcement on scratch, prices.
 
@@ -124,7 +125,7 @@ policy texts, portal/support processes, purge enforcement on scratch, prices.
 
 > Live check 2026-12-15: confirmed. Nodes 160 compute (155 `compute` + 5 `compute-devel`), 176 GPU (174 `gpu` + 2 `gpu-devel`), 10 memory. scontrol: compute 2 sockets x 64 = 128 CPUs, RealMemory 256000 MB; GPU 1 socket x 64, RealMemory 514400 MB, `Gres=gpu:a100:4`; memory 2 x 64 = 128, RealMemory 4114500 MB; ThreadsPerCore=1 everywhere. CPU model not shown by Slurm (not checked). Node OS kernel string `6.4.0-150700.53.52-default` ((inference) a SLES 15 SP7 kernel).
 
-GPU memory size (40 vs 80 GB) is not stated in the guide. (The software guideline only says the SYCL/CUDA target is `sm_80`, NVIDIA A100.)
+GPU memory size is not stated in the guide (live: 4x A100-SXM4 40 GB on every GPU node, SKILL.md §2). (The software guideline only says the SYCL/CUDA target is `sm_80`, NVIDIA A100.)
 > Live check 2026-12-15: not checkable from the frontend (Gres says only `gpu:a100:4`, no memory size; no GPU on the login node).
 
 Source: https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/733085704 (overview), https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/542900225 (sm_80)
