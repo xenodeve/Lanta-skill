@@ -93,7 +93,9 @@ chmod +x ~/.lanta/lanta.sh ~/.lanta/askpass.sh
 ```
 **Helpers from before this version** (setup never overwrites them): `grep -c ssh.pid ~/.lanta/lanta.sh` → `0` = the old
 `lanta.sh`, whose `close` leaves `ssh` and `tail` running; `grep -c stop_ssh ~/.lanta/askpass.sh` → `0` = the old
-`askpass.sh`, which answers with an empty password or code instead of stopping. Tell the researcher, and with their yes,
+`askpass.sh`, which answers with an empty password or code instead of stopping; `grep -c retype ~/.lanta/askpass.sh` →
+`0` = an older `askpass.sh` with no password-change stop, which would answer "New password:"
+with the old password. Any of these three: tell the researcher, and with their yes,
 while not connected (`~/.lanta/lanta.sh status` → not connected, and section 1 "Before `connect`" steps 1-2 show no
 session): keep a copy (`cp ~/.lanta/lanta.sh ~/.lanta/lanta.sh.old`,
 the same for `askpass.sh`), copy the new templates over, then check the `LANTA_PASS_FILE=` line of the new `askpass.sh`

@@ -557,12 +557,14 @@ download (a 4-bit 27B GGUF is ~15 GB; bf16 checkpoints of large models are 50-60
   (`defaults`/`anaconda` cause the `[Errno 101] Network is unreachable` failure and need a paid licence). Everything about
   Python, PyTorch, the shared models, Jupyter and containers: section 6d.
 - Module commands (guide §2.1): `module avail <name>`, `module spider <name>`, `module load <name>/<version>`, `module list`,
-  `module purge` (then `module reset` restores the login set). Start a job script with one of the two, by this one rule
-  (ours; the guide uses both): a job that uses Cray MPI (`cray-mpich`, the `cc`/`CC`/`ftn` wrappers, `srun` over several
-  tasks or nodes) starts with **`module reset`**, because `module purge` also unloads `craype-network-ofi`, `libfabric`,
-  `cray-mpich` and `craype-x86-milan` (the guide's MPI examples, untried here); every other job (`gcc-native` + `cuda`,
-  `Miniforge3`, `Apptainer`) starts with **`module purge`** (read: the build and smoke jobs). Then load the same versions
-  you built with (guide §2.1). A 4-node MPI example: [`guide/compilers-mpi.md`](guide/compilers-mpi.md). Do not put module or search paths in `~/.bashrc` ("could lead to internal
+  `module purge` (then `module reset` restores the login set). Start a job script by this one rule (ours; the guide
+  uses both): **`module purge`, then `module load` everything the job needs, the same versions as at build time**,
+  including the toolchain that brings MPI (`cpeGNU`/`cpeCray`/`cpeIntel/<ver>`, `PrgEnv-<x>/<ver>`, or an EasyBuild
+  module whose name carries one, as the guide's WRF, ParaView and FDS jobs do) and non-Cray stacks (`gcc-native` +
+  `cuda`, `Miniforge3`, `Apptainer`; read: the build and smoke jobs). **The one exception:** a program built with the
+  login default set itself (the `cc`/`CC`/`ftn` wrappers with no toolchain module loaded, like the guide's HelloWorld)
+  starts with **`module reset`**, because `module purge` also unloads `craype-network-ofi`, `libfabric`, `cray-mpich`
+  and `craype-x86-milan` and nothing would load them back (ours, untried here). A 4-node MPI example: [`guide/compilers-mpi.md`](guide/compilers-mpi.md). Do not put module or search paths in `~/.bashrc` ("could lead to internal
   conflicts", guide §2.1).
 - The toolchain modules `cpeGNU` / `cpeCray` / `cpeIntel` go up to 25.03 although the default CPE is 26.03: never write a
   `cpeXXX/26.03` (guide p.383582209; verify: `module -t avail cpeGNU cpeCray cpeIntel`).

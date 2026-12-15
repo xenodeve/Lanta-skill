@@ -58,7 +58,7 @@ PrgEnv ที่มีจริง: aocc/cray/gnu/intel/nvidia แต่ละ�
 verify: `module -t avail PrgEnv-gnu` · `module -t avail PrgEnv-nvidia`
 
 - เปลี่ยนชุด: `module swap PrgEnv-cray PrgEnv-<x>`; ล้างหมด: `module purge`; กลับ default: `module reset` (หรือ `module restore`) [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
-  บรรทัดแรกของ job ใช้ตัวไหน: กฎเดียวอยู่ที่ [`modules-software.md`](modules-software.md) (งาน Cray MPI ใช้ `module reset`, งานอื่นใช้ `module purge`) [ของเรา / ours]
+  บรรทัดแรกของ job ใช้ตัวไหน: กฎเดียวอยู่ที่ [`modules-software.md`](modules-software.md) (`module purge` แล้วโหลดครบทั้งชุดรวม toolchain; `module reset` เฉพาะโปรแกรมที่ build ด้วยชุดตอน login โดยไม่โหลด toolchain) [ของเรา / ours]
 - เช็ค compiler ที่อยู่ข้างใต้: `cc --version`, `CC --version`, `ftn --version` [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
 - **`PrgEnv-nvhpc` [หน้าเก่า / OUTDATED]**: ตารางในหน้า (ป้าย [06/2025]) ยังมี `PrgEnv-nvhpc` ตั้งแต่ Update Notice #1/2025 มันใช้ไม่ได้ ให้ใช้ `PrgEnv-nvidia` แทน (module ยังโผล่ใน `module avail` อย่าหลงโหลด) [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
 - **`cudatoolkit` [หน้าเก่า / OUTDATED]**: ตารางมี `cudatoolkit (2)` ใต้ `/opt/cray/modulefiles` ถูกเปลี่ยนชื่อเป็น `cuda` แล้ว script เก่าที่ `module load cudatoolkit` ต้องแก้ [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
@@ -180,7 +180,8 @@ srun ./hello.exe
 #SBATCH -t 00:30:00             # เริ่มสั้น ๆ ก่อน ทั้งงานจบไม่เกิน 1-00:00:00
 #SBATCH -J mpi-4n
 #SBATCH -o /project/<project-dir>/<F>/runs/%x-%j.out
-module reset                    # งาน Cray MPI: reset ไม่ใช่ purge (กฎใน modules-software.md)
+module reset                    # build ด้วยชุดตอน login (wrapper cc/CC/ftn ไม่ได้โหลด toolchain): reset (กฎใน modules-software.md)
+                                # ถ้า build ด้วย toolchain เช่น cpeGNU/23.09: ใช้ module purge แล้ว module load toolchain นั้นแทน
 module load <module>/<version>  # ชุดเดียวกับตอน build ทีละบรรทัด
 export OMP_NUM_THREADS=1
 srun ./my_mpi_program           # srun เท่านั้น ห้าม mpirun / mpiexec; script รันบน node แรก srun พาไปทุก node
