@@ -158,7 +158,9 @@ ssh username@lanta.nstda.or.th          # then: password, then "Verification cod
 
 Windows with MobaXterm: Session -> SSH, `Remote host: lanta.nstda.or.th`, `Specify username: your-lanta-username`. PuTTY is also named as an SSH client.
 
-- Key-based login that skips the password/Authenticator code: not stated in the guide. The Jupyter pages show `ssh -L ... -i id_rsa` and say "If you don't have a private key (id_rsa file), you can use only the `ssh -L ...` command to access the LANTA HPC with your password and verification code."
+- Key-based login: not stated in this guide space. ThaiSC's separate how-to space documents it ("Passwordless for LANTA",
+  https://thaisc.atlassian.net/wiki/spaces/PREP/pages/314343435: `ssh-keygen -t ed25519`, `ssh-copy-id`; it does not say
+  whether the Authenticator code is still asked afterwards); see SKILL.md 6g, "SSH keys". The Jupyter pages show `ssh -L ... -i id_rsa` and say "If you don't have a private key (id_rsa file), you can use only the `ssh -L ...` command to access the LANTA HPC with your password and verification code."
 - Persistent SSH sessions / ControlMaster / session lifetime: not stated in the guide.
 
 Source: https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/394559489 (Login), https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/258703361 (Getting started), https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/447021064 (Quick Start)
@@ -966,7 +968,7 @@ rsync -rvz [source] [username]@transfer.lanta.nstda.or.th:[PATH]
 ```
 - rsync reason: "LANTA using sticky bit to preserve group owner in the project directory. Using `rsync -a` will preserve original permission which not suitable for LANTA setting resulting in either permission denied or disk quota exceeded error."
 - FileZilla, WinSCP, rclone, Globus, `sftp` command usage: not described (the policy only names "a sftp server" generically; MobaXterm's SFTP is the only GUI described).
-- Each scp/ssh/sftp login takes password + 2FA code (no key bypass is documented), so many small scp calls need an Authenticator code each.
+- Each scp/ssh/sftp login takes password + 2FA code (no key bypass is documented in this guide space; see SKILL.md 6g, "SSH keys"), so many small scp calls need an Authenticator code each.
 > Live check 2026-12-15 (section 7): not checkable from the frontend (no transfer-node login at the time; the transfer name does not resolve inside the cluster, only publicly). Later the same day one `scp` to the transfer node worked: its own password + Authenticator code, host keys equal to the frontend's, ~13 MB/s for a 3.5 GB file.
 
 Source: https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/259883051, https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/412287012

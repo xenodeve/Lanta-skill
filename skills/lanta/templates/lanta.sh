@@ -27,7 +27,7 @@ case "$1" in
     : > cmds; : > out.log; rm -f otp ssh.pid tail.pid   # ไฟล์รหัสเก่าที่ค้างอยู่จะทำให้ login ด้วยรหัสผิด
     ( SSH_ASKPASS=$D/askpass.sh SSH_ASKPASS_REQUIRE=force ssh -T -o BatchMode=no \
         -o PreferredAuthentications=keyboard-interactive,password lanta 'bash -s' \
-        < <(echo "$BASHPID" > tail.pid; exec tail -f cmds) > out.log 2>&1 &
+        < <(sh -c 'echo $$ > tail.pid; exec tail -f cmds') > out.log 2>&1 &
       echo $! > ssh.pid; wait $!
       echo "LANTA_SSH_EXITED rc=$?" >> out.log ) &
     echo $! > pid
