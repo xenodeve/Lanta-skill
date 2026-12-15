@@ -48,17 +48,18 @@ skill สำหรับ AI coding agent (Claude Code, Codex หรือ agent 
 
 ## กฎของ LANTA ที่ agent ยึดตาม
 
-กฎของ ThaiSC ทุกข้อเขียนไว้ครบใน `SKILL.md` (หัวข้อ "LANTA's usage rules") และ agent ทำตามทุกข้อ ข้อที่เจอบ่อยมีดังนี้
+กฎการใช้งานเขียนไว้ครบใน `SKILL.md` (หัวข้อ "LANTA's usage rules") ทุกข้อมีป้ายบอกที่มา ข้อไหนเป็นนโยบายของ ThaiSC จะติด `(guide)` ข้อไหน skill นี้เพิ่มเองเพื่อความปลอดภัยจะติด `(ours)` agent ทำตามทั้งหมด ข้อที่เจอบ่อยมีดังนี้
 
 - **ห้ามรันงานหนักบน login node** ทั้ง `lanta.nstda.or.th` และ transfer node เพราะคนทั้งระบบใช้ร่วมกัน งานคำนวณทุกอย่างต้องส่งผ่าน Slurm (`sbatch`)
   ห้ามใช้ `bash job.sh` และห้าม ssh เข้า compute node ไปรันเอง
 - **บน frontend ทำได้แค่งานเตรียม:** เขียน script, แก้ไฟล์, git, compile เบา ๆ, ติดตั้ง package, ย้ายไฟล์เล็ก และส่งงานเข้าคิว
 - **upload หรือ download ที่ใช้เวลาเกิน 5 นาที ห้ามทำบน frontend** ให้ไปทำที่ `transfer.lanta.nstda.or.th` แทน ห้ามใช้ Git LFS
-- **ห้ามตั้ง cron job และห้ามทิ้ง process ยาว ๆ ไว้บน login node**
+  ทางที่ลองแล้วใช้ได้คือโหลดไฟล์ลงเครื่องเราก่อน แล้ว `scp` ขึ้น transfer node ส่วนการโหลดจากเน็ตบน transfer node ตรง ๆ ยังไม่เคยลอง
+- **ห้ามตั้ง cron job บน login node** (นโยบาย ThaiSC) และ **ไม่ทิ้ง process ยาว ๆ ไว้บนนั้น** (ข้อนี้ skill เพิ่มเอง)
 - **`/scratch` ลบไฟล์ที่ไม่ได้เปิดมา 30 วันทิ้ง** ผลงานต้องเก็บไว้ใต้ `/project/...`
 - **ห้ามติดตั้ง software ที่ไม่มี license** conda ใช้ได้แค่ channel `conda-forge` กับ `bioconda` เพราะ channel อื่นมีค่าบริการ
 
-ถ้าฝ่าฝืน ThaiSC มีสิทธิ์หยุดคำสั่งหรืองานนั้นได้ทันที
+ถ้าฝ่าฝืนข้อที่เป็นนโยบาย ThaiSC มีสิทธิ์หยุดคำสั่งหรืองานนั้นได้ทันที
 
 ## ติดตั้ง
 

@@ -11,7 +11,8 @@
 # ต้องมี: askpass.sh อยู่ข้างกันใน ~/.lanta, บล็อก "Host lanta" ใน ssh config (ดู ssh_config.example)
 # และไฟล์รหัสผ่านตามที่ askpass.sh ระบุ ทำมาเพื่อ Git Bash บน Windows ซึ่งใช้ ssh ControlMaster ไม่ได้
 # แต่ก็รันบน macOS และ Linux ได้เหมือนกัน
-# อย่ารันงานยาว ๆ ผ่าน `run` ตรง ๆ เพราะ shell มีตัวเดียว งานค้างก็บังคำสั่งอื่นหมด ให้ใช้ sbatch หรือ nohup ... & แล้วค่อยตามเช็ก
+# อย่ารันงานยาว ๆ ผ่าน `run` ตรง ๆ เพราะ shell มีตัวเดียว งานค้างก็บังคำสั่งอื่นหมด งานคำนวณให้ส่งเป็น job ด้วย sbatch
+# ห้ามใช้ nohup ... & บน login node (ห้ามทิ้ง process ยาว ๆ ไว้) ไฟล์ใหญ่ให้ scp จากเครื่องเราไป transfer node แทน
 
 D=~/.lanta; cd "$D" || exit 1
 case "$1" in

@@ -6,7 +6,8 @@ Host lanta lanta.nstda.or.th
     User <user>
     ServerAliveInterval 60
 
-# transfer node: ไว้อัปโหลด/ดาวน์โหลดไฟล์ใหญ่ (อะไรที่นานเกิน 5 นาที) login แยกและใช้ OTP แยกของมันเอง
+# transfer node: ไว้ย้ายไฟล์ใหญ่ (อะไรที่นานเกิน 5 นาที) login แยกและใช้ OTP แยกของมันเอง
+# ที่ลองแล้วใช้ได้มีแค่ scp อัปโหลดจากเครื่องเราขึ้นไป ส่วน login เข้าไปตรง ๆ หรือโหลดของจากเน็ตบนเครื่องนี้ยังไม่เคยลอง
 Host lanta-transfer transfer.lanta.nstda.or.th
     HostName transfer.lanta.nstda.or.th
     User <user>

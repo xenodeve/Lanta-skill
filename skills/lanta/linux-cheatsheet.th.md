@@ -21,6 +21,11 @@
 | `scancel` | ยกเลิกงาน (งานที่ทำค้างไว้จะหายไป) | `scancel <jobid>` |
 | `scontrol show job` | ดูรายละเอียดงานหนึ่งงาน เช่น เช็กว่าคิดเงินเป็น 0 จริงไหม | `scontrol show job <jobid> \| grep -o 'billing=[0-9]*'` |
 | `sinfo` | ดูว่ามี partition อะไรบ้าง ว่างหรือเต็ม | `sinfo -s` |
+| `sacct ... MaxRSS` | ดูว่างานจบเพราะ RAM ไม่พอหรือหมดเวลา | `sacct -j <jobid> -o JobID,State,ExitCode,MaxRSS,ReqMem,Elapsed -P` |
+| `tail -n` | ดูบรรทัดท้าย ๆ ของ log งาน (agent ไม่ใช้ `tail -f` เพราะจะค้างไม่จบ) | `tail -n 50 runs/<name>-<jobid>.out` |
+| `scontrol show res` | ดูช่วงปิดปรับปรุงเครื่อง ถ้างานรอด้วยเหตุผล `ReqNodeNotAvail` | `scontrol show res` |
+| `sacctmgr show qos` | ดูเพดานของโปรเจกต์ เช่น รันพร้อมกันได้กี่งาน ใช้ GPU ได้กี่ใบ | `sacctmgr -P show qos <project>` |
+| `sinteract` | ขอเครื่องมาใช้แบบโต้ตอบ (นับเวลาคิดเงินตลอดที่เปิดค้างไว้ ใช้เสร็จต้องพิมพ์ `exit`) | `sinteract -A <project> -p gpu-limited -G 1 -c 16 -t 00:30:00` |
 
 ## เงินกับพื้นที่
 
@@ -38,10 +43,31 @@
 | `module load` | โหลดโปรแกรมเวอร์ชันที่ต้องการมาใช้ (ระบุเวอร์ชันทุกครั้ง และโหลดทีละบรรทัด) | `module load cuda/13.0` |
 | `module purge` | ล้างโปรแกรมที่โหลดไว้ทั้งหมด เริ่มใหม่สะอาด ๆ | `module purge` |
 
+## Python บน LANTA
+
+| คำสั่ง | ทำอะไร | ตัวอย่าง |
+|---|---|---|
+| `module load Miniforge3` | โหลด conda มาใช้ (ใส่เวอร์ชันด้วย) | `module load Miniforge3/25.3.0-3` |
+| `conda create -p` | สร้าง environment ไว้ในโฟลเดอร์โปรเจกต์ (อย่าไว้ใน home เพราะที่เต็มเร็ว) | `conda create -p /project/<project-dir>/<my-folder>/envs/myenv -c conda-forge python=3.12` |
+| `conda activate` | เปิดใช้ environment | `conda activate /project/<project-dir>/<my-folder>/envs/myenv` |
+| `conda deactivate` | ปิด environment ก่อน `module purge` หรือก่อนส่งงาน | `conda deactivate` |
+| `apptainer exec --nv` | รันโปรแกรมใน container โดยให้เห็น GPU | `apptainer exec --nv -B $PWD:$PWD image.sif python3 train.py` |
+
+## แก้ปัญหาที่เจอบ่อย
+
+| คำสั่ง | ทำอะไร | ตัวอย่าง |
+|---|---|---|
+| `sed -i 's/\r$//'` | แก้ script ที่เขียนบน Windows ให้ Slurm รับ (error เรื่อง DOS line breaks) | `sed -i 's/\r$//' job.sbatch` |
+| `chgrp -R` | เปลี่ยนกลุ่มไฟล์ให้เป็นของโปรเจกต์ ไม่งั้นไปกินโควตา home | `chgrp -R <project> <folder>` |
+| `chmod g+s` | ให้ไฟล์ใหม่ในโฟลเดอร์ได้กลุ่มของโปรเจกต์เอง | `chmod g+s <folder>` |
+| `ls -la` | ดูให้ชัดก่อนลบอะไร (ลบแล้วกู้คืนเองไม่ได้) | `ls -la <folder>` |
+
 ## คำที่เจอบ่อย
 
 - **partition** กลุ่มเครื่องที่มีกติกาและราคาของตัวเอง เช่น `gpu-limited` ฟรีแต่จำกัดเวลา 1 วัน ส่วน `gpu` เสีย SHr
 - **SHr** หน่วยที่ใช้คิดค่าเครื่อง GPU A100 หนึ่งใบนาน 1 ชั่วโมงบน `gpu` = 0.75 SHr (ราคาสายวิชาการ 15 บาทต่อ SHr ณ 15 ธ.ค. 2026)
 - **job script** ไฟล์ที่บอก Slurm ว่าจะขอเครื่องแบบไหน นานเท่าไร แล้วให้รันอะไร (บรรทัด `#SBATCH`)
 - **OTP** รหัส 6 หลักจากแอป Google Authenticator ต้องใช้ทุกครั้งที่ login ใหม่
-- **transfer node** เครื่อง `transfer.lanta.nstda.or.th` สำหรับย้ายไฟล์ใหญ่หรือโหลดของจากเน็ต (เครื่อง login หลักห้ามโอนนานเกิน 5 นาที)
+- **transfer node** เครื่อง `transfer.lanta.nstda.or.th` สำหรับย้ายไฟล์ใหญ่ (เครื่อง login หลักห้ามโอนนานเกิน 5 นาที) ที่ลองแล้วใช้ได้คือ scp จากเครื่องเราขึ้นไป ส่วนการโหลดของจากเน็ตบนเครื่องนี้ตรง ๆ คู่มือบอกว่าทำได้ แต่ยังไม่เคยลอง
+- **สถานะงาน** `PD` รอคิว, `R` กำลังรัน, `CD` จบปกติ, `F` จบแบบพัง, `TO` หมดเวลา, `OOM` RAM ไม่พอ, `CA` ถูกยกเลิก
+- **checkpoint** การเซฟงานไว้เป็นระยะ ๆ เพราะงานถูกหยุดตรงเวลา `-t` พอดี (gpu-limited ได้ไม่เกิน 1 วันต่องาน) งานยาวต้องเซฟแล้วส่งงานต่อ

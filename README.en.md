@@ -50,20 +50,21 @@ a LANTA account and a project, and you want to run your code on the A100 nodes w
 
 ## LANTA's rules the agent keeps
 
-Every ThaiSC usage rule is written out in `SKILL.md` ("LANTA's usage rules"), and the agent keeps all of them. The ones met
-most:
+Every usage rule is written out in `SKILL.md` ("LANTA's usage rules"), each tagged with its source: `(guide)` for ThaiSC's
+policy, `(ours)` for what this skill adds for safety. The agent keeps all of them. The ones met most:
 
 - **No heavy work on a login node** (`lanta.nstda.or.th` or the transfer node, shared by everyone): all computation goes
   through Slurm (`sbatch`); never `bash job.sh`, never ssh into a compute node to run something.
 - **The frontend is only for preparing work:** scripts, editing, git, light compiling, installing packages, small file
   moves, submitting jobs.
 - **Any upload or download that takes over 5 minutes is forbidden on the frontend:** use `transfer.lanta.nstda.or.th`.
-  No Git LFS.
-- **No cron jobs and no long-running processes on a login node.**
+  No Git LFS. The tested route is: download on your own computer, then `scp` to the transfer node; downloading on the
+  transfer node itself has not been tried yet.
+- **No cron jobs on a login node** (ThaiSC policy), and **no long-running processes left there** (this skill's own rule).
 - **`/scratch` deletes files not accessed for 30 days:** keep results under `/project/...`.
 - **No unlicensed software;** conda channels `conda-forge` and `bioconda` only (others charge a fee).
 
-ThaiSC may terminate a command or job that breaks them.
+ThaiSC may terminate a command or job that breaks its policy.
 
 ## Install
 
