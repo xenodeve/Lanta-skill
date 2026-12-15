@@ -22,6 +22,22 @@ sub-folder of one code repository inside a shared project directory.
 The condensed official guide, with a live check of each statement: [`reference-official-guide.md`](reference-official-guide.md).
 Where the guide and the live system disagree, the live system wins, and this file already carries the correction.
 
+**This file is guidance, not fixed truth — check versions and limits before relying on them.** Every version, module
+name, driver, limit, partition, billing weight, price and queue figure here was read on one date (2026-12-15). LANTA is
+updated (Slurm, drivers, CUDA, modules, partitions, free periods), and this file may not have been updated since. So:
+
+- Before a step depends on such a fact, re-read it on the live system with a read-only command (e.g. `sinfo --version`,
+  `module avail <name>`, `module -t spider <name>`, `scontrol show partition <p>`, `nvidia-smi` inside a job, `sbalance`,
+  `squeue`). Do not quote a number from this file to the researcher as current without that check.
+- Where the live system differs, follow the live system, tell the researcher in one line what changed, and adapt the
+  commands (a newer module version, a renamed partition, a changed limit). The recipes here show the way; their exact
+  versions are examples, not requirements.
+- If you can, record what changed so the next agent gains: a dated line in `~/.lanta/LOCAL.md` ("seen 2027-01-10: Slurm
+  25.11, cuda/13.1 default"), and, if the researcher agrees, a pull request or issue on the Lanta-skill repository
+  updating the fact and its date. Never put personal details (username, project id, paths) in such a report.
+- Two things stay rules whatever changes: never get around the OTP, and never spend SHr without the approver's OK (the
+  free-partition check before every submit exists exactly because billing can change).
+
 ## Local setup on this machine
 
 Before connecting, read `~/.lanta/LOCAL.md` (on Windows `%USERPROFILE%\.lanta\LOCAL.md`) if it exists. It holds what is
