@@ -103,7 +103,7 @@ policy texts, portal/support processes, purge enforcement on scratch, prices.
   - frontend `lanta.nstda.or.th`: editing files, preparing scripts, compiling, submitting jobs, checking jobs, "All LANTA utility tools are available", "Limited speed of internet", "Downloading or transferring file via the internet >5 minutes is not allowed".
   - transfer node `transfer.lanta.nstda.or.th`: "Mainly for transferring files or downloading files from the internet", "High speed internet", "Limited LANTA utility tools (e.g. sbill and sinteract are NOT available)". Recommended there: "Preparing conda/mamba environment, especially large environment" and "Pulling container image from the internet".
   - "These login nodes are shared among all LANTA users. Running heavy task on the login nodes, both frontend and transfer nodes, is prohibited because it slows down the node and interrupt the LANTA service."
-> Live check 2026-12-15: frontend confirmed (the check ran on `login02`). Transfer node not checkable from the frontend: its name is NXDOMAIN in the cluster's internal DNS; from outside it resolves publicly, to an address different from the frontend's. A later scp to it (2026-12-15) worked with its own OTP; its host keys equal `lanta.nstda.or.th`'s. `sbill`/`sinteract` absence there not checked (no login to it).
+> Live check 2026-12-15: frontend confirmed (the check ran on `login02`). Transfer node not checkable from the frontend: its name is NXDOMAIN in the cluster's internal DNS; from outside it resolves publicly, to an address different from the frontend's. A later scp to it (2026-12-15) worked with its own Authenticator code; its host keys equal `lanta.nstda.or.th`'s. `sbill`/`sinteract` absence there not checked (no login to it).
 - Parallel file system: Lustre, 10 PB, same file location visible from every compute unit.
 > Live check 2026-12-15: confirmed with detail: one Lustre mount `/lustrefs`, 11.2P total = pool `disk` 10.2P (`/home`, `/project` under `/lustrefs/disk`) + pool `flash` 963T (`/scratch` -> `/lustrefs/flash/scratch`).
 - Interconnect: 200 Gbps, low latency.
@@ -132,7 +132,7 @@ Source: https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/733085704 (overview
 
 ## 1. Login and Frontend usage policy
 
-> Live check 2026-12-15 (sections 1.1, 1.3, 1.4, 1.5): portal, OTP, VS Code and policy texts are not checkable from the frontend. The motd points to `http://thaisc.io/en/docs` as the user guide and `thaisc-support@nstda.or.th` (matches 1.5 and 9.5).
+> Live check 2026-12-15 (sections 1.1, 1.3, 1.4, 1.5): portal, Authenticator code, VS Code and policy texts are not checkable from the frontend. The motd points to `http://thaisc.io/en/docs` as the user guide and `thaisc-support@nstda.or.th` (matches 1.5 and 9.5).
 
 ### 1.1 Accounts (needed before login)
 - Two different accounts: a ThaiSC user account (portal https://thaisc.io, CANNOT access LANTA) and a LANTA user account.
@@ -146,7 +146,7 @@ Source: https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/733085704 (overview
 - No other host names are given in the guide.
 > Live check 2026-12-15: confirmed for `lanta.nstda.or.th` (resolves publicly to two addresses; the frontend's own FQDN is `x3002c0s9b0n0.loginNET.lanta.nstda.or.th`, short name `login02`). `transfer.lanta.nstda.or.th` resolves publicly but not inside the cluster DNS.
 
-### 1.3 2FA / OTP method
+### 1.3 2FA: the Authenticator code
 - Two-factor authentication is mandatory ("As for security LANTA use two factor authentication (2FA) as the additional login layer").
 - Install the Google Authenticator application (Android / iPhone & iPad). Add the 2FA code by scanning the QR code, "which you received QR code link from ThaiSC via e-mail". Quick Start adds: "either by using provided QR code or manually enter secret key" (only required the first time).
 - Login prompts: password, then "Verification code" = the 6-digit code from Google Authenticator.
@@ -158,7 +158,7 @@ ssh username@lanta.nstda.or.th          # then: password, then "Verification cod
 
 Windows with MobaXterm: Session -> SSH, `Remote host: lanta.nstda.or.th`, `Specify username: your-lanta-username`. PuTTY is also named as an SSH client.
 
-- Key-based login that skips the password/OTP: not stated in the guide. The Jupyter pages show `ssh -L ... -i id_rsa` and say "If you don't have a private key (id_rsa file), you can use only the `ssh -L ...` command to access the LANTA HPC with your password and verification code."
+- Key-based login that skips the password/Authenticator code: not stated in the guide. The Jupyter pages show `ssh -L ... -i id_rsa` and say "If you don't have a private key (id_rsa file), you can use only the `ssh -L ...` command to access the LANTA HPC with your password and verification code."
 - Persistent SSH sessions / ControlMaster / session lifetime: not stated in the guide.
 
 Source: https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/394559489 (Login), https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/258703361 (Getting started), https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/447021064 (Quick Start)
@@ -966,8 +966,8 @@ rsync -rvz [source] [username]@transfer.lanta.nstda.or.th:[PATH]
 ```
 - rsync reason: "LANTA using sticky bit to preserve group owner in the project directory. Using `rsync -a` will preserve original permission which not suitable for LANTA setting resulting in either permission denied or disk quota exceeded error."
 - FileZilla, WinSCP, rclone, Globus, `sftp` command usage: not described (the policy only names "a sftp server" generically; MobaXterm's SFTP is the only GUI described).
-- Each scp/ssh/sftp login takes password + 2FA code (no key bypass is documented), so many small scp calls need an OTP each.
-> Live check 2026-12-15 (section 7): not checkable from the frontend (no transfer-node login at the time; the transfer name does not resolve inside the cluster, only publicly). Later the same day one `scp` to the transfer node worked: its own password + OTP, host keys equal to the frontend's, ~13 MB/s for a 3.5 GB file.
+- Each scp/ssh/sftp login takes password + 2FA code (no key bypass is documented), so many small scp calls need an Authenticator code each.
+> Live check 2026-12-15 (section 7): not checkable from the frontend (no transfer-node login at the time; the transfer name does not resolve inside the cluster, only publicly). Later the same day one `scp` to the transfer node worked: its own password + Authenticator code, host keys equal to the frontend's, ~13 MB/s for a 3.5 GB file.
 
 Source: https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/259883051, https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/412287012
 

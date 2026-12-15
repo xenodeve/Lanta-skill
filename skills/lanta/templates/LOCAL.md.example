@@ -12,7 +12,10 @@ copy ไฟล์นี้ไปไว้ที่ `~/.lanta/LOCAL.md` แล้
 | คนอนุมัติการใช้ SHr | `<approver>` (ปกติคือเจ้าของงบ SHr ของโปรเจกต์) |
 | ไฟล์รหัสผ่าน | `~/.lanta.env` (ฉันกรอกเอง agent ไม่เปิดไฟล์นี้) |
 | ชื่อใน ssh config | `lanta`, `lanta-transfer` |
+| fingerprint ของ host key (ไม่ใช่ความลับ) | `SHA256:...` จาก `ssh-keygen -l -F lanta.nstda.or.th` จดไว้หลัง login ครั้งแรก ถ้าวันไหนไม่ตรงให้หยุดแล้วถาม ThaiSC |
+| รหัสจาก Authenticator | พิมพ์เองทุกครั้งที่ login ใหม่ ลงไฟล์ `~/.lanta/otp` (แอป Google Authenticator หรือแอป TOTP อื่น) ห้ามจด secret key หรือ QR ไว้ที่ไหน |
 | สคริปต์ช่วย | `~/.lanta/lanta.sh` (connect / run / status / close), `~/.lanta/askpass.sh` |
+| agent นี้ทิ้ง process ไว้เบื้องหลังได้ไหม | ได้ / ไม่ได้ (ผลทดสอบ `sleep 300` ใน SKILL.md หัวข้อ Local setup วันที่ ...) |
 | สคริปต์กันพลาดตอนส่งงานฟรี บน LANTA | `/project/<project-dir>/bin/free-sbatch` |
 | สมุดบัญชีงาน (ledger) บน LANTA | `/project/<project-dir>/ledger.tsv` |
 | บันทึกงานของฉันในเครื่องนี้ | `lanta-log.md` ในโฟลเดอร์โปรเจกต์ของฉัน |

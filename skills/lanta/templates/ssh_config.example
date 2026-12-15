@@ -1,13 +1,15 @@
 # เอาสองบล็อกนี้ไปต่อท้ายไฟล์ ~/.ssh/config (บน Windows คือ C:\Users\<you>\.ssh\config) แล้วแทน <user> ด้วย username บน LANTA
 # ต้องใส่ทั้งสองชื่อในบรรทัด Host เพราะถ้าพิมพ์ชื่อเต็ม บล็อก "Host lanta" จะไม่มีผล
+# ห้ามใส่ StrictHostKeyChecking no หรือ UserKnownHostsFile /dev/null การเชื่อมต่อครั้งแรกให้เจ้าของบัญชีตอบ yes เอง
 
 Host lanta lanta.nstda.or.th
     HostName lanta.nstda.or.th
     User <user>
     ServerAliveInterval 60
 
-# transfer node: ไว้ย้ายไฟล์ใหญ่ (อะไรที่นานเกิน 5 นาที) login แยกและใช้ OTP แยกของมันเอง
-# ที่ลองแล้วใช้ได้มีแค่ scp อัปโหลดจากเครื่องเราขึ้นไป ส่วน login เข้าไปตรง ๆ หรือโหลดของจากเน็ตบนเครื่องนี้ยังไม่เคยลอง
+# transfer node: ไว้ย้ายไฟล์ใหญ่ (อะไรที่นานเกิน 5 นาที) login แยก และต้องใช้รหัสจาก Authenticator ของรอบนั้นเอง
+# skill นี้ลองแล้วแค่ scp อัปโหลดจากเครื่องเราขึ้นไป ส่วน login เข้าไปตรง ๆ แล้วโหลดของจากเน็ต (wget, Hugging Face)
+# ThaiSC เขียนวิธีไว้ในคู่มือ แต่ skill นี้ยังไม่เคยลองเอง ครั้งแรกให้เจ้าของบัญชี login เองใน terminal ของตัวเองก่อน
 Host lanta-transfer transfer.lanta.nstda.or.th
     HostName transfer.lanta.nstda.or.th
     User <user>

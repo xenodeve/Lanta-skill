@@ -5,7 +5,8 @@
 A skill for AI coding agents (Claude Code, Codex and similar) that lets a researcher drive their work on **LANTA**, the
 ThaiSC / NSTDA supercomputer, without having to know Linux, ssh or Slurm well. The agent types the commands and explains
 them; you decide what to run and type only what must be yours: your password (into a file on your own computer) and the
-6-digit OTP.
+6-digit Authenticator code (LANTA uses Google Authenticator, or any TOTP app; ssh asks for it as the "Verification
+code").
 
 > **Unofficial.** This is not made or endorsed by ThaiSC. The official user guide is at
 > <http://thaisc.io/en/docs>. The machine and the user guide are by ThaiSC / NSTDA.
@@ -45,7 +46,8 @@ a LANTA account and a project, and you want to run your code on the A100 nodes w
   still free before every submit; a paid job waits for a yes from you (or your project's approver) for that job, with
   the expected SHr.
 - **Ask for your password in the chat**, or read your password file. You type the password into the file yourself.
-- **Get around the OTP.** No passwordless keys, no stored codes. You type each OTP.
+- **Get around the Authenticator code.** No passwordless keys, no stored codes. You type each code. The secret key and
+  QR from ThaiSC's email never go to anyone or into a chat: whoever has them can make codes forever.
 - Delete or overwrite your files, cancel a running job or send data elsewhere without asking.
 
 ## LANTA's rules the agent keeps
@@ -59,7 +61,7 @@ policy, `(ours)` for what this skill adds for safety. The agent keeps all of the
   moves, submitting jobs.
 - **Any upload or download that takes over 5 minutes is forbidden on the frontend:** use `transfer.lanta.nstda.or.th`.
   No Git LFS. The tested route is: download on your own computer, then `scp` to the transfer node; downloading on the
-  transfer node itself has not been tried yet.
+  transfer node itself is documented by ThaiSC but not yet tried by this skill.
 - **No cron jobs on a login node** (ThaiSC policy), and **no long-running processes left there** (this skill's own rule).
 - **`/scratch` deletes files not accessed for 30 days:** keep results under `/project/...`.
 - **No unlicensed software;** conda channels `conda-forge` and `bioconda` only (others charge a fee).
@@ -89,7 +91,8 @@ then:
 **Any other agent** — paste the content of [`skills/lanta/SKILL.md`](skills/lanta/SKILL.md) into the agent's instructions
 (and keep the `templates/` folder somewhere the agent can read).
 
-On Windows the agent needs Git Bash (part of [Git for Windows](https://git-scm.com/download/win)).
+On Windows the agent needs Git Bash (part of [Git for Windows](https://git-scm.com/download/win)). In Git Bash `~` is your Windows
+profile folder (`C:\Users\<name>`), so `~/.claude/skills/lanta` is `%USERPROFILE%\.claude\skills\lanta`.
 
 ## First use
 
@@ -99,8 +102,10 @@ open a terminal and type `ssh <your-username>@lanta.nstda.or.th`. Then start you
 > set me up to use LANTA
 
 (or in Thai: "ช่วยตั้งค่าให้ใช้ LANTA ได้หน่อย"). The agent walks you through the setup, one step at a time. After that, each
-session starts with "connect to LANTA", and the only thing you type is the OTP, with the one command the agent shows you
-(in Claude Code: `! echo <6 digits> > ~/.lanta/otp`).
+session starts with "connect to LANTA", and the only thing you type is the Authenticator code, with the one command the agent shows you
+(in Claude Code: `! echo <6 digits> > ~/.lanta/otp`; in PowerShell:
+`Set-Content -NoNewline -Encoding ascii -Path $HOME\.lanta\otp -Value <6 digits>`). Type the code showing in the app
+right then: it changes every 30 seconds, so a code left in the chat is already spent.
 
 ## What is in the repository
 

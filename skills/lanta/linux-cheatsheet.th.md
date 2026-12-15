@@ -6,9 +6,14 @@
 
 | คำสั่ง | ทำอะไร | ตัวอย่าง |
 |---|---|---|
-| `ssh` | login เข้าเครื่องอื่นผ่านเน็ต แล้วสั่งงานบนเครื่องนั้น (LANTA ถามรหัสผ่านแล้วตามด้วย OTP) | `ssh <user>@lanta.nstda.or.th` |
+| `ssh` | login เข้าเครื่องอื่นผ่านเน็ต แล้วสั่งงานบนเครื่องนั้น (LANTA ถามรหัสผ่าน แล้วถาม Verification code ซึ่งก็คือรหัส 6 หลักจากแอป Authenticator) | `ssh <user>@lanta.nstda.or.th` |
 | `scp` | copy ไฟล์ระหว่างเครื่องเรากับ LANTA (ไฟล์ใหญ่ให้ส่งผ่าน transfer node) | `scp data.zip <user>@transfer.lanta.nstda.or.th:/project/<project-dir>/` |
-| `rsync -rvz` | copy ทั้งโฟลเดอร์ ส่งเฉพาะส่วนที่เปลี่ยน (ห้ามใช้ `-a` บน LANTA เพราะกลุ่มไฟล์จะผิด แล้วไปกินโควตา home) | `rsync -rvz results/ <user>@transfer.lanta.nstda.or.th:/project/<project-dir>/results/` |
+| `rsync -rvz` | copy ทั้งโฟลเดอร์ ส่งเฉพาะส่วนที่เปลี่ยน (ห้ามใช้ `-a` บน LANTA เพราะกลุ่มไฟล์จะผิด แล้วไปกินโควตา home) Git Bash ไม่มี rsync มาให้ | `rsync -rvz results/ <user>@transfer.lanta.nstda.or.th:/project/<project-dir>/results/` |
+| `tar czf` / `tar xzf` | รวมไฟล์เล็ก ๆ จำนวนมากเป็นไฟล์เดียวก่อนส่ง (ส่งเร็วกว่ามาก) แล้วค่อยแตกไฟล์ปลายทาง | `tar czf data.tar.gz data/` แล้ว `tar xzf data.tar.gz` |
+| `split -b` | หั่นไฟล์ใหญ่เป็นชิ้น ๆ เพราะ scp ส่งต่อจากจุดที่หลุดไม่ได้ หลุดทีก็เสียแค่ชิ้นเดียว | `split -b 2G -d data.tar.gz data.tar.gz.part-` แล้วต่อกลับด้วย `cat data.tar.gz.part-* > data.tar.gz` |
+| `sha256sum` | เช็กว่าไฟล์สองฝั่งเหมือนกันทุกไบต์ (เลขที่ได้ต้องตรงกัน) | `sha256sum data.tar.gz` |
+| `wget -c` | โหลดไฟล์จากเน็ต (บน transfer node ตามคู่มือ ThaiSC) `-c` ให้โหลดต่อจากที่ค้างไว้ได้ | `wget -c <url>` |
+| `echo ... > ~/.lanta/otp` | เขียนรหัสจาก Authenticator ลงไฟล์ให้สคริปต์ช่วยเอาไปใช้ พิมพ์รหัสที่ขึ้นในแอปตอนนั้นเลย (เปลี่ยนทุก 30 วินาที) | Git Bash: `echo 123456 > ~/.lanta/otp` PowerShell: `Set-Content -NoNewline -Encoding ascii -Path $HOME\.lanta\otp -Value 123456` |
 
 ## ส่งงานและดูงาน (Slurm)
 
@@ -25,14 +30,16 @@
 | `tail -n` | ดูบรรทัดท้าย ๆ ของ log งาน (agent ไม่ใช้ `tail -f` เพราะจะค้างไม่จบ) | `tail -n 50 runs/<name>-<jobid>.out` |
 | `scontrol show res` | ดูช่วงปิดปรับปรุงเครื่อง ถ้างานรอด้วยเหตุผล `ReqNodeNotAvail` | `scontrol show res` |
 | `sacctmgr show qos` | ดูเพดานของโปรเจกต์ เช่น รันพร้อมกันได้กี่งาน ใช้ GPU ได้กี่ใบ | `sacctmgr -P show qos <project>` |
-| `sinteract` | ขอเครื่องมาใช้แบบโต้ตอบ (นับเวลาคิดเงินตลอดที่เปิดค้างไว้ ใช้เสร็จต้องพิมพ์ `exit`) | `sinteract -A <project> -p gpu-limited -G 1 -c 16 -t 00:30:00` |
+| `sinteract` | ขอเครื่องมาใช้แบบโต้ตอบ (นับเวลาคิดเงินตลอดที่เปิดค้างไว้ ใช้เสร็จต้องพิมพ์ `exit`) ถ้าไม่ใส่ `-p` จะไปลง `compute-devel` ซึ่งเสีย SHr | `sinteract -A <project> -p gpu-limited -G 1 -c 16 -t 00:30:00` |
+| `sbatch --test-only` | ถามคิวว่างานนี้น่าจะได้เริ่มเมื่อไร โดยไม่ส่งงานจริง ไม่เสีย SHr | `sbatch --test-only -A <project> -p gpu-limited --gpus=1 -c 16 -t 10 --wrap=true` |
+| `timeout` | ตัดคำสั่งทิ้งถ้ารันนานเกินที่กำหนด กันคำสั่งค้าง | `timeout 240 git clone <url>` |
 
 ## เงินกับพื้นที่
 
 | คำสั่ง | ทำอะไร | ตัวอย่าง |
 |---|---|---|
 | `sbalance` | ดู SHr ที่โปรเจกต์ได้มา ใช้ไป และเหลือเท่าไร | `sbalance` |
-| `sbill` | ดูว่างานแต่ละงานใช้ทรัพยากรไปเท่าไร | `sbill -j <jobid>` |
+| `sbill` | ดูว่างานแต่ละงานใช้ทรัพยากรไปเท่าไร (ใช้ได้บนเครื่อง login หลักเท่านั้น) | `sbill -j <jobid>` หรือ `sbill -S 12/01/26 -E 12/15/26` |
 | `myquota` | ดูพื้นที่เก็บไฟล์ที่ใช้ไปใน home กับ project | `myquota` |
 
 ## โปรแกรมบนเครื่อง
@@ -48,7 +55,7 @@
 | คำสั่ง | ทำอะไร | ตัวอย่าง |
 |---|---|---|
 | `module load Miniforge3` | โหลด conda มาใช้ (ใส่เวอร์ชันด้วย) | `module load Miniforge3/25.3.0-3` |
-| `conda create -p` | สร้าง environment ไว้ในโฟลเดอร์โปรเจกต์ (อย่าไว้ใน home เพราะที่เต็มเร็ว) | `conda create -p /project/<project-dir>/<my-folder>/envs/myenv -c conda-forge python=3.12` |
+| `conda create -y -p` | สร้าง environment ไว้ในโฟลเดอร์โปรเจกต์ (อย่าไว้ใน home เพราะที่เต็มเร็ว) `-y` ให้ไม่ต้องรอตอบ yes | `conda create -y -p /project/<project-dir>/<my-folder>/envs/myenv -c conda-forge python=3.12` |
 | `conda activate` | เปิดใช้ environment | `conda activate /project/<project-dir>/<my-folder>/envs/myenv` |
 | `conda deactivate` | ปิด environment ก่อน `module purge` หรือก่อนส่งงาน | `conda deactivate` |
 | `apptainer exec --nv` | รันโปรแกรมใน container โดยให้เห็น GPU | `apptainer exec --nv -B $PWD:$PWD image.sif python3 train.py` |
@@ -61,13 +68,21 @@
 | `chgrp -R` | เปลี่ยนกลุ่มไฟล์ให้เป็นของโปรเจกต์ ไม่งั้นไปกินโควตา home | `chgrp -R <project> <folder>` |
 | `chmod g+s` | ให้ไฟล์ใหม่ในโฟลเดอร์ได้กลุ่มของโปรเจกต์เอง | `chmod g+s <folder>` |
 | `ls -la` | ดูให้ชัดก่อนลบอะไร (ลบแล้วกู้คืนเองไม่ได้) | `ls -la <folder>` |
+| `du -sh` | ดูว่าโฟลเดอร์ไหนกินที่เยอะ (ดูเฉพาะโฟลเดอร์ของเราเอง ไฟล์ของคนอื่นห้ามลบ) | `du -sh <folder>/* \| sort -h \| tail` |
+| `export LD_LIBRARY_PATH=...` | แก้ error `libcudart.so.13` ตอนใช้ `PrgEnv-nvidia` กับ `cuda/12.X` (จากประกาศ Update Notice #2/2026) | `export LD_LIBRARY_PATH=$CRAY_LD_LIBRARY_PATH:${LD_LIBRARY_PATH}` |
 
 ## คำที่เจอบ่อย
 
 - **partition** กลุ่มเครื่องที่มีกติกาและราคาของตัวเอง เช่น `gpu-limited` ฟรีแต่จำกัดเวลา 1 วัน ส่วน `gpu` เสีย SHr
 - **SHr** หน่วยที่ใช้คิดค่าเครื่อง GPU A100 หนึ่งใบนาน 1 ชั่วโมงบน `gpu` = 0.75 SHr (ราคาสายวิชาการ 15 บาทต่อ SHr ณ 15 ธ.ค. 2026)
 - **job script** ไฟล์ที่บอก Slurm ว่าจะขอเครื่องแบบไหน นานเท่าไร แล้วให้รันอะไร (บรรทัด `#SBATCH`)
-- **OTP** รหัส 6 หลักจากแอป Google Authenticator ต้องใช้ทุกครั้งที่ login ใหม่
-- **transfer node** เครื่อง `transfer.lanta.nstda.or.th` สำหรับย้ายไฟล์ใหญ่ (เครื่อง login หลักห้ามโอนนานเกิน 5 นาที) ที่ลองแล้วใช้ได้คือ scp จากเครื่องเราขึ้นไป ส่วนการโหลดของจากเน็ตบนเครื่องนี้ตรง ๆ คู่มือบอกว่าทำได้ แต่ยังไม่เคยลอง
+- **รหัสจาก Authenticator** รหัส 6 หลักจากแอป Google Authenticator (หรือแอป TOTP ตัวอื่นที่ตั้งจาก secret เดียวกัน) ssh จะถามว่า Verification code ต้องใช้ทุกครั้งที่ login ใหม่ และเปลี่ยนทุก 30 วินาที ส่วน secret key กับ QR ในอีเมลจาก ThaiSC ห้ามส่งให้ใครหรือวางในแชตเด็ดขาด
+- **transfer node** เครื่อง `transfer.lanta.nstda.or.th` สำหรับย้ายไฟล์ใหญ่ (เครื่อง login หลักห้ามโอนนานเกิน 5 นาที) ที่ลองแล้วใช้ได้คือ scp จากเครื่องเราขึ้นไป ส่วนการ login เข้าไปโหลดของจากเน็ต (wget, Hugging Face) ThaiSC เขียนวิธีไว้ในคู่มือ แต่ skill นี้ยังไม่เคยลองเอง
 - **สถานะงาน** `PD` รอคิว, `R` กำลังรัน, `CD` จบปกติ, `F` จบแบบพัง, `TO` หมดเวลา, `OOM` RAM ไม่พอ, `CA` ถูกยกเลิก
 - **checkpoint** การเซฟงานไว้เป็นระยะ ๆ เพราะงานถูกหยุดตรงเวลา `-t` พอดี (gpu-limited ได้ไม่เกิน 1 วันต่องาน) งานยาวต้องเซฟแล้วส่งงานต่อ
+- **Update Notice** หน้าประกาศของ ThaiSC ว่าหลังปิดปรับปรุงเครื่องมีอะไรเปลี่ยน ควรอ่านทุกครั้งหลัง maintenance
+
+## อยากเริ่มเรียน Linux
+
+ThaiSC มีคอร์สเรียนเองภาษาไทย (self-paced) เริ่มจาก **"Basic Linux CLI for HPC"** แล้วต่อด้วย "Getting Started with HPC"
+ดูรายชื่อคอร์สได้ที่ <https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/1384677380>
