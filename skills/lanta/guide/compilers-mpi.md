@@ -58,6 +58,7 @@ PrgEnv ที่มีจริง: aocc/cray/gnu/intel/nvidia แต่ละ�
 verify: `module -t avail PrgEnv-gnu` · `module -t avail PrgEnv-nvidia`
 
 - เปลี่ยนชุด: `module swap PrgEnv-cray PrgEnv-<x>`; ล้างหมด: `module purge`; กลับ default: `module reset` (หรือ `module restore`) [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
+  บรรทัดแรกของ job ใช้ตัวไหน: กฎเดียวอยู่ที่ [`modules-software.md`](modules-software.md) (งาน Cray MPI ใช้ `module reset`, งานอื่นใช้ `module purge`) [ของเรา / ours]
 - เช็ค compiler ที่อยู่ข้างใต้: `cc --version`, `CC --version`, `ftn --version` [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
 - **`PrgEnv-nvhpc` [หน้าเก่า / OUTDATED]**: ตารางในหน้า (ป้าย [06/2025]) ยังมี `PrgEnv-nvhpc` ตั้งแต่ Update Notice #1/2025 มันใช้ไม่ได้ ให้ใช้ `PrgEnv-nvidia` แทน (module ยังโผล่ใน `module avail` อย่าหลงโหลด) [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
 - **`cudatoolkit` [หน้าเก่า / OUTDATED]**: ตารางมี `cudatoolkit (2)` ใต้ `/opt/cray/modulefiles` ถูกเปลี่ยนชื่อเป็น `cuda` แล้ว script เก่าที่ `module load cudatoolkit` ต้องแก้ [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
@@ -165,6 +166,32 @@ srun ./hello.exe
 
   `compute-limited` ทำงานได้ครั้งละ 5 job ต่อ account (QoS `limitedqueue`) นานสุด 1 วัน สูงสุด 4 node [อ่านสดแล้ว / read live]
   verify: `scontrol show partition compute-limited -o` · `scontrol show partition compute-devel -o`
+
+**ตัวอย่าง MPI 4 node (ฟรี)** [ของเรา / ours] ต่อจาก HelloWorld ข้างบน ใช้กับโปรแกรม MPI ที่ build ด้วย wrapper `cc` / `CC` / `ftn`
+บน `compute-limited` (ฟรี สูงสุด 4 node ต่องาน นานสุด 1 วัน [อ่านสดแล้ว / read live]) ส่งผ่าน `free-sbatch` เท่านั้น ยังไม่ได้รันบน LANTA:
+
+```bash
+#!/bin/bash
+#SBATCH -A <project>
+#SBATCH -p compute-limited      # ฟรี (billing weight 0) ส่งผ่าน free-sbatch
+#SBATCH -N 4                    # 4 node x 128 core = 512 MPI rank
+#SBATCH --ntasks-per-node=128
+#SBATCH -c 1
+#SBATCH -t 00:30:00             # เริ่มสั้น ๆ ก่อน ทั้งงานจบไม่เกิน 1-00:00:00
+#SBATCH -J mpi-4n
+#SBATCH -o /project/<project-dir>/<F>/runs/%x-%j.out
+module reset                    # งาน Cray MPI: reset ไม่ใช่ purge (กฎใน modules-software.md)
+module load <module>/<version>  # ชุดเดียวกับตอน build ทีละบรรทัด
+export OMP_NUM_THREADS=1
+srun ./my_mpi_program           # srun เท่านั้น ห้าม mpirun / mpiexec; script รันบน node แรก srun พาไปทุก node
+```
+
+- แบบผสม MPI + OpenMP: `--ntasks-per-node=32`, `-c 4`, `export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}` (ผลคูณต้องไม่เกิน 128 ต่อ node)
+- ตั้งแต่ Update Notice #1/2025 `--cpus-per-task` ของงานถูกส่งต่อให้ `srun` (p.814219273) ถ้าขึ้น `More processors requested than permitted`
+  ให้ใส่ `-c` ให้ `srun` ตรง ๆ [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
+- ก่อนส่ง เช็กเพดาน node ของ partition: `scontrol show partition compute-limited -o | grep -o 'MaxNodes=[^ ]*'` แล้วลอง `-N 1` ก่อนหนึ่งงานสั้น ๆ
+  งาน 4 node นับเป็นหนึ่งงานใน 5 งานพร้อมกันของ `compute-limited` [ของเรา / ours]
+  verify: `scontrol show partition compute-limited -o`
 
 ### 2.2 Build tools (make, CMake, Autotools)
 
@@ -386,7 +413,7 @@ verify: `scontrol show partition gpu-limited -o`
 ### Post-processing (ดูผลด้วย ncview)
 
 หน้าใช้ `module purge; module load Mamba/23.11.0-0; conda activate netcdf-py39; ncview ./output.nc; conda deactivate` และต้อง login แบบเปิด X11 forwarding (`echo ${DISPLAY}` ต้องไม่ว่าง) [จากคู่มือ ยังไม่ได้ลอง / guide, untried] env `netcdf-py39` มีใน `Mamba/23.11.0-0` (และ `Miniforge3/25.3.0-3`) [อ่านสดแล้ว / read live]
-- ncview เป็นโปรแกรม GUI ไม่อยู่ในรายการที่ Frontend Usage Policy อนุญาต [ของเรา / ours] ให้เปิดใน interactive job ที่มี X11 แทน: `sinteract -A <project> -p compute-limited --X11 -c 1 -t 00:30:00` (หน้า PREP ใช้ `sinteract --X11 -p compute ...` ซึ่ง **[เสียเงิน / PAID]**; `sinteract` ที่ไม่ระบุ `-p` ไปลง `compute-devel` ซึ่งก็เสียเงิน) ก่อนเปิดให้เช็ค billing weight ตามที่ guard เช็ค หรือคัดลอก `output.nc` กลับมาดูบนเครื่องตัวเอง [ของเรา / ours]
+- ncview เป็นโปรแกรม GUI ไม่อยู่ในรายการที่ Frontend Usage Policy อนุญาต [ของเรา / ours] ให้นักวิจัยเปิดเองในเทอร์มินัลของตัวเอง (agent ไม่ใช้ `sinteract`: `slurm-jobs.md` หัวข้อ Interactive session) ใน interactive job ที่มี X11 แทน: `sinteract -A <project> -p compute-limited --X11 -c 1 -t 00:30:00` (หน้า PREP ใช้ `sinteract --X11 -p compute ...` ซึ่ง **[เสียเงิน / PAID]**; `sinteract` ที่ไม่ระบุ `-p` ไปลง `compute-devel` ซึ่งก็เสียเงิน) ก่อนเปิดให้เช็ค billing weight ตามที่ guard เช็ค หรือคัดลอก `output.nc` กลับมาดูบนเครื่องตัวเอง [ของเรา / ours]
   verify: `sinteract --help` · `scontrol show partition compute-limited -o`
 
 ---

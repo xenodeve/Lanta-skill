@@ -237,3 +237,51 @@ verify: `module -t avail Apptainer`
 - PPA จะติดตั้ง Apptainer รุ่นล่าสุด ซึ่งใหม่กว่า 1.1.6 บน LANTA; ไฟล์ `.sif` ปกติรันข้ามรุ่นได้ แต่ถ้า LANTA รันภาพไม่ได้ ให้ลองบนเครื่องตัวเองก่อนด้วย `apptainer exec <image>.sif <cmd>` แล้วรายงาน ThaiSC (ยังไม่ได้ลอง) [ของเรา / ours]
   verify: `module load Apptainer/1.1.6; apptainer --version`
 - ไฟล์ `.sif` ใหญ่ส่งด้วย scp ไป `transfer.lanta.nstda.or.th` (ไฟล์ที่ใช้เวลาเกิน 5 นาทีห้ามส่งผ่าน frontend ตามนโยบาย) [ของเรา / ours]
+
+## ภาพจาก Docker Hub: ที่เก็บ `.sif`, ภาพส่วนตัวกับ token, เพดานการดึง, ทางที่ไม่ต้องใช้ WSL2
+
+หัวข้อนี้เป็นของเราเอง หน้าคู่มือไม่ได้พูดถึงเรื่องเหล่านี้ (ยกเว้นที่ระบุ) [ของเรา / ours]
+
+**เก็บไฟล์ `.sif` ไว้ที่ไหน**
+- ไว้ใต้ project: `/project/<project-dir>/<F>/containers/<name>.sif` ภาพ GPU หนึ่งภาพมักหลาย GB home มีแค่ 100 GB และ `/scratch` ล้างไฟล์ที่ไม่ได้แตะ
+  30 วัน [จากคู่มือ ยังไม่ได้ลอง / guide, untried] ภาพที่จะใช้ซ้ำจึงไม่ควรอยู่ทั้งสองที่ [ของเรา / ours]
+- ส่วน cache และ tmp ของ Apptainer ให้อยู่ใน `/scratch` ตามหน้าคู่มือ ("สรุปสั้น" ข้างบน) [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
+- ระบุ path ปลายทางตอน pull เลย: `apptainer pull /project/<project-dir>/<F>/containers/<name>.sif docker://<org>/<image>:<tag>`
+  ใส่ tag ที่แน่นอนเสมอ (ไม่ใช้ `latest`) จะได้รู้ว่าผลลัพธ์มาจากภาพไหน [ของเรา / ours]
+
+**ทางที่ไม่ต้องติดตั้ง WSL2 (ไม่ต้องมีสิทธิ์ admin บนเครื่องตัวเอง)** [ของเรา / ours]
+1. **ดึงบน frontend** ถ้าภาพเล็กพอที่จะดาวน์โหลดเสร็จใน 5 นาที (นโยบายอนุญาตการดึงภาพบน frontend, `policy-support.md`) ผ่านตัวช่วยแบบมี timeout:
+   `R 'module load Apptainer/1.1.6; export APPTAINER_CACHEDIR=... APPTAINER_TMPDIR=...; timeout 280 apptainer pull <dest>.sif docker://<image>:<tag>' 300`
+   ถ้าโดน timeout ตัด (exit 124) แปลว่าภาพใหญ่เกิน 5 นาที ห้ามลองซ้ำบน frontend ไปข้อ 2
+2. **ดึงบน transfer node** (`transfer.lanta.nstda.or.th`) ซึ่ง ThaiSC แนะนำให้ pull container image ที่นั่น (`access-login.md`) [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
+   นักวิจัยพิมพ์เองในเทอร์มินัลของตัวเอง (transfer node ไม่มี shell ของตัวช่วย) ด้วยคำสั่งเดียวกับข้อ 1 แต่ไม่ต้องมี `timeout`
+3. **งาน `compute-limited` ดึงภาพไม่ได้**: node คำนวณไม่มีอินเทอร์เน็ต [อ่านสดแล้ว / read live] สิ่งที่งานทำได้คือส่วนที่ใช้ CPU หนักกับไฟล์ที่อยู่บน LANTA แล้ว
+   เช่น `apptainer build` จากไฟล์ `.def` ที่ `Bootstrap: localimage` ชี้ไปที่ `.sif` ที่ดึงมาแล้ว หรือจากโฟลเดอร์ sandbox (ยังไม่ได้ลองบน LANTA;
+   หน้าคู่มือไม่ได้บอกว่าต้องใช้ `--fakeroot` หรือไม่ ดูหัวข้อ "การสร้างไฟล์ Container" ข้างบน)
+4. ถ้าทั้งหมดนี้ไม่ได้: ดึงบนเครื่องอื่นที่นักวิจัยมีสิทธิ์ (เครื่อง Linux ของแล็บ) แล้ว `scp` ไฟล์ `.sif` ไป transfer node (เส้นทางที่ลองแล้ว)
+
+**ภาพส่วนตัว (private) และ token**
+- Apptainer อ่านชื่อผู้ใช้และรหัสของ registry จากตัวแปร `APPTAINER_DOCKER_USERNAME` และ `APPTAINER_DOCKER_PASSWORD`
+  (ตัวเลือกของ Apptainer ทั่วไป ยังไม่ได้ลองบน LANTA) ให้ใช้ **access token ของ Docker Hub** ที่ตั้งสิทธิ์อ่านอย่างเดียว ไม่ใช่รหัสผ่านบัญชี
+- **คน (นักวิจัย) เป็นคนตั้งค่าเอง** ในเทอร์มินัลของตัวเอง เฉพาะ shell นั้น แล้วล้างทิ้งทันทีหลังดึงเสร็จ:
+  ```bash
+  read -r -p "Docker Hub username: " APPTAINER_DOCKER_USERNAME
+  read -rs -p "Docker Hub token: " APPTAINER_DOCKER_PASSWORD; echo
+  export APPTAINER_DOCKER_USERNAME APPTAINER_DOCKER_PASSWORD
+  apptainer pull /project/<project-dir>/<F>/containers/<name>.sif docker://<org>/<private-image>:<tag>
+  unset APPTAINER_DOCKER_USERNAME APPTAINER_DOCKER_PASSWORD
+  ```
+  หรือ `apptainer pull --docker-login ...` ซึ่งถามชื่อและ token ในเทอร์มินัล
+- token **ไม่อยู่ในไฟล์ใดที่ agent อ่าน** ไม่อยู่ใน repo, job script, `~/.bashrc`, `LOCAL.md` หรือในแชต และไม่ส่งผ่าน shell ของตัวช่วย
+  (agent พิมพ์แทนไม่ได้และไม่ควรเห็นค่า) งานใน job ไม่ต้องใช้ token เพราะรันจาก `.sif` ที่ดึงมาแล้ว
+- เลี่ยง `apptainer remote login` / `registry login` เพราะเก็บรหัสไว้ในไฟล์ใต้ `~/.apptainer` บน LANTA
+- ภาพส่วนตัวที่ดึงมาแล้วเป็นข้อมูลของเจ้าของภาพ อยู่ในโฟลเดอร์ของนักวิจัยเท่านั้น ไม่ไว้ใน `models/` หรือที่แชร์โดยไม่ถามเจ้าของ
+
+**เพดานการดึง (pull rate limit) ของ Docker Hub**
+- Docker Hub จำกัดจำนวนครั้งที่ดึงได้ต่อช่วงเวลา ผู้ใช้ที่ไม่ login นับตาม IP address ส่วนบัญชีที่ login ได้เพดานสูงกว่า ตัวเลขเปลี่ยนเป็นระยะ
+  ดูค่าปัจจุบันที่ https://docs.docker.com/docker-hub/usage/ (ไม่จดตัวเลขไว้ที่นี่เพราะจะล้าสมัย)
+- ผู้ใช้ LANTA ทุกคนน่าจะออกอินเทอร์เน็ตจาก IP ชุดเดียวกัน (เดาเอง ยังไม่ได้วัด) การดึงแบบไม่ login จึงอาจโดนเพดานตั้งแต่ครั้งแรกได้
+  อาการคือ `toomanyrequests` หรือ HTTP `429`
+- ทางแก้ตามลำดับ: ดึงแบบ login ด้วย token (ข้างบน); ใช้ภาพเดียวกันจาก registry อื่นถ้ามี (NVIDIA NGC `nvcr.io`, `ghcr.io`, `quay.io`);
+  รอแล้วลองใหม่ **ครั้งเดียว** (ไม่วนลูป); หรือดึงบนเครื่องอื่นแล้ว `scp` ไฟล์ `.sif` ขึ้นไป
+- ดึงภาพหนึ่งครั้งแล้วใช้ไฟล์ `.sif` ซ้ำ ไม่ดึงใหม่ทุกงาน

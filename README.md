@@ -65,6 +65,9 @@ skill สำหรับ AI coding agent (Claude Code, Codex หรือ agent 
 
 ## ติดตั้ง
 
+ถ้าใช้ Windows ให้ติดตั้ง [Git for Windows](https://git-scm.com/download/win) ก่อนอย่างอื่น (ใช้ค่าตั้งต้นได้เลย) เพราะได้ทั้ง `git`, Git Bash และ `ssh`
+ขั้นตอนข้างล่างและ agent ต้องใช้ทั้งหมดนี้
+
 ตัว skill คือโฟลเดอร์ [`skills/lanta`](skills/lanta) เริ่มจากเอา repo นี้ลงเครื่องก่อน ด้วย
 `git clone https://github.com/xenodeve/Lanta-skill` หรือกดปุ่ม **Code** สีเขียวแล้วเลือก Download ZIP ก็ได้ จากนั้นทำตามนี้
 
@@ -84,15 +87,14 @@ skill สำหรับ AI coding agent (Claude Code, Codex หรือ agent 
 **Codex หรือ agent อื่นที่อ่าน `~/.agents/skills`** ทำแบบเดียวกัน แค่เปลี่ยนปลายทางเป็น `~/.agents/skills/lanta`
 
 **agent ตัวอื่น ๆ** ก็อปเนื้อหาใน [`skills/lanta/SKILL.md`](skills/lanta/SKILL.md) ไปวางในคำสั่งตั้งต้น (instructions) ของ agent
-แล้วเก็บโฟลเดอร์ `templates/` ไว้ในที่ที่ agent อ่านได้ด้วย
+แล้วเก็บทั้งโฟลเดอร์ `skills/lanta` (`guide/`, `templates/` และไฟล์อื่น) ไว้ในที่ที่ agent อ่านได้ด้วย
 
-ถ้าใช้ Windows ต้องมี Git Bash ด้วย (ติดมากับ [Git for Windows](https://git-scm.com/download/win))
 ใน Git Bash เครื่องหมาย `~` คือโฟลเดอร์ผู้ใช้ของ Windows (`C:\Users\<ชื่อ>`) ดังนั้น `~/.claude/skills/lanta` ก็คือ `%USERPROFILE%\.claude\skills\lanta`
 
 ## เริ่มใช้ครั้งแรก
 
 ก่อนให้ agent ช่วย คุณต้อง login เข้า LANTA ด้วยตัวเองหนึ่งครั้งก่อน เพราะครั้งแรกระบบจะบังคับให้เปลี่ยนรหัสผ่าน
-เปิด terminal แล้วพิมพ์ `ssh <username-ของคุณ>@lanta.nstda.or.th` เสร็จแล้วค่อยเปิด agent แล้วพิมพ์ว่า
+เปิด terminal (Windows: Git Bash, macOS: Terminal) แล้วพิมพ์ `ssh <username-ของคุณ>@lanta.nstda.or.th` เสร็จแล้วค่อยเปิด agent แล้วพิมพ์ว่า
 
 > ช่วยตั้งค่าให้ใช้ LANTA ได้หน่อย
 

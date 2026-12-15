@@ -2,8 +2,11 @@
 # lanta-facts-check.sh — อ่านค่าที่เปลี่ยนตามเวอร์ชันของ LANTA สด ๆ แล้วพิมพ์คู่กับค่าที่ skill จดไว้ (read-only)
 # Read-only check of LANTA's versioned facts, printed beside the values this skill recorded (2026-12-15).
 #
-# ใช้ที่ไหน / where: บน frontend (login node) เท่านั้น ส่งไฟล์ขึ้นไปก่อน (ไฟล์เล็ก: base64 ผ่าน `run`
-# ตาม SKILL.md First-time setup ข้อ 8) แล้วรัน:
+# ใช้ที่ไหน / where: บน frontend (login node) เท่านั้น ส่งไฟล์ขึ้นไปก่อนผ่าน session ที่เปิดอยู่ (ไฟล์เล็ก ไม่ต้อง login ใหม่):
+#   บนเครื่องเรา / locally:  b64=$(base64 -w0 <skill>/templates/lanta-facts-check.sh)
+#   ส่งขึ้น / upload:        ~/.lanta/lanta.sh run "mkdir -p /project/<project-dir>/bin && echo '$b64' | base64 -d > /project/<project-dir>/bin/lanta-facts-check.sh" 30
+#   (macOS ไม่มี base64 -w0: ใช้ base64 -i <file> | tr -d '\n')
+# แล้วรัน / then run:
 #   ~/.lanta/lanta.sh run 'bash /project/<project-dir>/bin/lanta-facts-check.sh' 90
 #   หรือคนรันเองในเทอร์มินัลของตัวเองหลัง login: bash lanta-facts-check.sh
 # สิ่งที่สคริปต์นี้ไม่ทำ / what it never does: ไม่ส่งงาน ไม่จอง node ไม่ใช้ SHr ไม่เขียนไฟล์ใด ๆ

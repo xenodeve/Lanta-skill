@@ -331,7 +331,7 @@ verify: `module -t avail VASP`
 workshop 1 ชม. ภาษาไทย สำหรับคนที่ใช้ Amber เป็นแล้ว: module Amber, job script (CPU, GPU, interactive, high throughput), best practice;
 **ต้องได้สิทธิ์ module Amber ก่อน** [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
 - interactive job ด้วย `sinteract` ที่ไม่ใส่ `-p` ไปลง `compute-devel` **[เสียเงิน / PAID]** [อ่านสดแล้ว / read live]
-- แบบฟรี: `sinteract -A <project> -p gpu-limited -c 16 -G 1 -t 00:30:00` หลังเช็ก billing (`../SKILL.md` rule 3) [ของเรา / ours]
+- แบบฟรี (นักวิจัยพิมพ์เองในเทอร์มินัลของตัวเอง agent ใช้ `sbatch` ผ่าน `free-sbatch` แทน): `sinteract -A <project> -p gpu-limited -c 16 -G 1 -t 00:30:00` หลังเช็ก billing (`../SKILL.md` rule 3) [ของเรา / ours]
   verify: `scontrol show partition gpu-limited -o`
 verify: `module -t avail Amber`
 

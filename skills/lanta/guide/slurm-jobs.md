@@ -281,8 +281,12 @@ sinteract -A <project> -p gpu-limited -c 16 -G 1 -t 00:30:00
 sinteract -A <project> -p compute-limited -c 4 -t 00:30:00
 ```
 
-ใส่ `-t` สั้นเสมอ และ `exit` ทันทีที่เสร็จ [ของเรา / ours] interactive session ต้องมีคนพิมพ์ จึงเหมาะกับนักวิจัยในเทอร์มินัลของตัวเอง; agent ที่ส่ง
-คำสั่งผ่าน shell อ่านไฟล์ ควรใช้ `sbatch` (ผ่าน `free-sbatch`) แทน [ของเรา / ours] คิว `gpu-limited` อาจรอนาน; session ที่รอคิวอยู่ก็ค้าง shell ไว้ [ของเรา / ours]
+ใส่ `-t` สั้นเสมอ และ `exit` ทันทีที่เสร็จ [ของเรา / ours]
+
+**กฎเดียว: agent ไม่ใช้ `sinteract` หรือ `salloc` เลย ใช้ `sbatch` ผ่าน `free-sbatch` เท่านั้น** [ของเรา / ours]
+เหตุผล: คำขอแบบ interactive ที่ยังรอคิวอยู่จะค้าง shell เดียวของตัวช่วย (`lanta.sh`) ไว้จนกว่าจะได้เครื่อง (คิว `gpu-limited` อาจรอเป็นชั่วโมง)
+และ guard `free-sbatch` ไม่ได้ครอบ `sinteract` / `salloc` จึงไม่มีอะไรเช็กค่าคิดเงินให้ `sinteract` มีไว้ให้นักวิจัยพิมพ์เองในเทอร์มินัล
+ของตัวเองเท่านั้น หลังเช็ก weights ด้วยมือตามบล็อกข้างบน (SKILL.md "Before every sbatch")
 
 **ออกจาก session:** `exit` [จากคู่มือ ยังไม่ได้ลอง / guide, untried] แล้วเช็กว่าไม่มีงานค้างด้วย `squeue -u $USER` [ของเรา / ours]
 
@@ -299,3 +303,88 @@ sinteract -A <project> -p compute-limited -c 4 -t 00:30:00
 frontend และ `x100` = compute node **[หน้าเก่า / OUTDATED]**: GPU node ก็ขึ้นต้น `x100` และ memory node ขึ้นต้น `x3003` จึงดูจากชื่อ
 `login` / `lanta-c-` / `lanta-m-` / `lanta-g-` แทน [อ่านสดแล้ว / read live]
 verify: `scontrol show node lanta-m-001 | grep NodeHostName`
+
+## งานยาวกว่า 1 วัน: checkpoint แล้วส่งเป็นสายงาน (chain)
+
+หัวข้อนี้เป็นสูตรของเราเอง ไม่ได้มาจากหน้าคู่มือ SKILL.md §6e ชี้มาที่นี่ [ของเรา / ours]
+
+partition ฟรี (`gpu-limited`, `compute-limited`) ให้งานละไม่เกิน 1 วัน และงานถูกหยุดตรงเวลา `-t` พอดี (`OverTimeLimit` 0,
+SIGTERM แล้วอีก 30 วินาที SIGKILL) [อ่านสดแล้ว / read live] งานที่ยาวกว่านั้นจึงต้อง (1) เซฟ checkpoint เป็นระยะ (2) เริ่มต่อจาก checkpoint
+ล่าสุดเอง (3) ส่งเป็นหลายงานต่อกัน แต่ละงานมีบรรทัด ledger ของตัวเอง
+
+**1. โค้ดเทรนแบบ Hugging Face Trainer** (Python ทั่วไปของ Hugging Face ยังไม่ได้ลองบน LANTA) [ของเรา / ours]
+```python
+import os, signal
+from transformers import Trainer, TrainingArguments, TrainerCallback
+from transformers.trainer_utils import get_last_checkpoint
+
+STOP = {"now": False}
+signal.signal(signal.SIGUSR1, lambda s, f: STOP.update(now=True))   # Slurm เตือนก่อนหมดเวลา (ข้อ 2)
+
+class SaveAndStop(TrainerCallback):
+    def on_step_end(self, args, state, control, **kw):
+        if STOP["now"]:                      # ใช้การเซฟของ Trainer เอง แล้วหยุดอย่างเรียบร้อย
+            control.should_save = True
+            control.should_training_stop = True
+        return control
+
+out = "/project/<project-dir>/<F>/ckpt"      # ใต้ project ไม่ใช่ /scratch (ถูกล้าง) และไม่ใช่ home
+args = TrainingArguments(output_dir=out, save_strategy="steps", save_steps=500, save_total_limit=2)  # + ค่าอื่นของงาน
+trainer = Trainer(model=model, args=args, train_dataset=train_ds, callbacks=[SaveAndStop()])
+last = get_last_checkpoint(out) if os.path.isdir(out) else None
+trainer.train(resume_from_checkpoint=last)   # งานแรก last = None; งานถัดไปเริ่มต่อจาก checkpoint ล่าสุด
+if not STOP["now"]:
+    open(os.path.join(out, "DONE"), "w").close()   # เทรนครบแล้ว: งานถัดไปในสายจะเห็นไฟล์นี้แล้วจบทันที
+```
+- `save_steps`: เลือกให้ช่วงระหว่าง checkpoint สั้นกว่าเวลาที่ยอมเสียได้ถ้างานล้ม (เช่น 30-60 นาที) `save_total_limit=2` กันดิสก์เต็ม
+- งานที่หยุดเพราะ SIGUSR1 จบด้วย exit 0 (สถานะ `COMPLETED`) ซึ่งสำคัญกับข้อ 3
+
+**2. job script ของแต่ละงานในสาย** (`part.sbatch`; option ของ Slurm ยังไม่ได้ลองบน LANTA) [ของเรา / ours]
+```bash
+#!/bin/bash
+#SBATCH -A <project>
+#SBATCH -p gpu-limited
+#SBATCH -N 1
+#SBATCH --gpus=1
+#SBATCH -c 16
+#SBATCH -t 23:30:00
+#SBATCH -J train
+#SBATCH -o /project/<project-dir>/<F>/runs/%x-%j.out
+#SBATCH --signal=B:USR1@600          # (Slurm) ส่ง USR1 ให้สคริปต์นี้ 10 นาทีก่อนหมดเวลา เผื่อเวลาเซฟโมเดลใหญ่
+#SBATCH --kill-on-invalid-dep=yes    # (Slurm) ถ้างานก่อนหน้าล้ม งานนี้ถูกยกเลิกทันที ไม่ค้าง DependencyNeverSatisfied
+CKPT=/project/<project-dir>/<F>/ckpt
+[ -e "$CKPT/DONE" ] && { echo "เทรนครบแล้ว ไม่ต้องทำต่อ (already finished)"; exit 0; }
+module purge
+module load Miniforge3/25.3.0-3
+conda activate /project/<project-dir>/<F>/envs/<name>
+export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1 WANDB_MODE=offline
+python train.py &                    # รันเบื้องหลัง เพื่อให้ trap ทำงานได้
+PID=$!
+trap 'echo "เหลือ 10 นาที: ให้โปรแกรมเซฟ"; kill -USR1 "$PID"' USR1
+wait "$PID"; rc=$?
+if [ "$rc" -gt 128 ]; then wait "$PID"; rc=$?; fi   # trap ตัด wait รอบแรก: รอให้เซฟเสร็จ
+exit "$rc"
+```
+หลาย GPU ที่เปิดด้วย `srun` ทุก process ต้องได้สัญญาณ: ใช้ `--signal=USR1@600` (ไม่มี `B:`) ซึ่ง Slurm ส่งให้ทุก process ของ step และไม่ต้องใช้ trap
+[ของเรา / ours]
+
+**3. `afterok` หรือ `afterany`** (ความหมายของ Slurm) [ของเรา / ours]
+- `afterok:<id>` งานนี้เริ่มเมื่องานก่อนหน้าจบแบบ `COMPLETED` (exit 0) เท่านั้น ใช้ตัวนี้เป็นค่าตั้งต้น: งานที่หยุดเพราะ USR1 แล้วเซฟเรียบร้อย
+  จบด้วย 0 สายจึงเดินต่อ ส่วนงานที่ crash (`FAILED`, `OUT_OF_MEMORY`) สายหยุดเอง ไม่เผาเวลาคิวด้วยการล้มซ้ำ ๆ
+- `afterany:<id>` เริ่มไม่ว่างานก่อนหน้าจบแบบไหน ใช้เฉพาะเมื่อโปรแกรมหยุดอย่างเรียบร้อยไม่ได้ (โดนตัดที่ `TIMEOUT`) และต้องมีเงื่อนไขหยุด:
+  ไฟล์ `DONE` (ข้อ 1), จำนวนงานในสายจำกัด (ส่งไว้ล่วงหน้าแค่ N งาน) และเช็กว่า checkpoint เดินหน้าจริง เช่น เก็บเลข step ล่าสุดไว้ในไฟล์
+  ถ้างานใหม่เริ่มแล้วเลข step ไม่เพิ่มจากรอบก่อน ให้ `exit 1` ไม่ใช่เทรนซ้ำจากจุดเดิม
+- ทั้งสองแบบ: ถ้าเห็นงานในสายล้มสองครั้งติด ให้ `scancel` งานที่เหลือในสาย (ถามนักวิจัยก่อน) แล้วอ่าน log
+
+**4. ส่งทั้งสายในครั้งเดียว ระหว่างที่ session ยังเปิดอยู่** [ของเรา / ours]
+`free-sbatch` ไม่ส่ง option ใด ๆ ต่อให้ `sbatch` บรรทัด `--dependency` จึงต้องอยู่ในไฟล์ script ของแต่ละงาน และ `free-sbatch` พิมพ์เลข job
+ออก stdout บรรทัดเดียว (ข้อความอื่นไปที่ stderr) สร้างไฟล์ของงานที่ 2, 3, ... แล้วส่งต่อกันในคำสั่งเดียว (ตัวอย่าง 4 งาน ราว 4 วัน):
+```bash
+R 'cd <F>/train && export LANTA_LEDGER=<P>/ledger.tsv && prev=$(<P>/bin/free-sbatch <who> "train 1/4" part.sbatch) && echo "1: $prev" && for i in 2 3 4; do sed "/^#SBATCH -A/a #SBATCH --dependency=afterok:$prev" part.sbatch > part-$i.sbatch && prev=$(<P>/bin/free-sbatch <who> "train $i/4" part-$i.sbatch) && echo "$i: $prev" || break; done' 120
+```
+- ส่งครบทั้งสายตอนที่ login อยู่แล้ว ไม่ต้องกลับมา login ใหม่ (และใช้รหัสจาก Authenticator ใหม่) ทุกวันเพื่อส่งงานถัดไป
+- ห้ามใส่ `exit` ในคำสั่งที่ส่งผ่าน `run` ของตัวช่วย มันจะปิด shell เดียวที่ใช้อยู่ (จึงใช้ `|| break`)
+- ถ้า `free-sbatch` ปฏิเสธงานไหน (exit 4: partition ไม่ฟรีแล้ว) สายจะหยุดตรงนั้น บอกนักวิจัย อย่าหาทางอ้อม
+- ดูทั้งสาย: `R 'squeue -u $USER -o "%.10i %.10j %.2t %.20E %R"'` (`%E` = dependency) งานที่รออยู่จะขึ้นเหตุผล `Dependency`
+- ทุกงานในสายมีบรรทัด ledger ของตัวเอง (guard เขียนให้) เมื่อแต่ละงานจบให้กรอก `actual_SHr` และ `state`
+- งานในสายแต่ละงานเริ่มแล้ว ต้องเช็ก `billing=0` เหมือนงานฟรีทุกงาน (SKILL.md กฎข้อ 3)

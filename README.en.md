@@ -70,6 +70,9 @@ ThaiSC may terminate a command or job that breaks its policy.
 
 ## Install
 
+On Windows, install [Git for Windows](https://git-scm.com/download/win) before anything else (the default options): it brings
+`git`, Git Bash and `ssh`, which the steps below and the agent all need.
+
 The skill is the folder [`skills/lanta`](skills/lanta). Get this repository (`git clone https://github.com/xenodeve/Lanta-skill`, or Download ZIP from the green **Code** button),
 then:
 
@@ -89,15 +92,15 @@ then:
 **Codex and other agents that read `~/.agents/skills`** — the same, with `~/.agents/skills/lanta` as the target.
 
 **Any other agent** — paste the content of [`skills/lanta/SKILL.md`](skills/lanta/SKILL.md) into the agent's instructions
-(and keep the `templates/` folder somewhere the agent can read).
+(and keep the whole `skills/lanta` folder, `guide/` and `templates/` included, somewhere the agent can read).
 
-On Windows the agent needs Git Bash (part of [Git for Windows](https://git-scm.com/download/win)). In Git Bash `~` is your Windows
+In Git Bash `~` is your Windows
 profile folder (`C:\Users\<name>`), so `~/.claude/skills/lanta` is `%USERPROFILE%\.claude\skills\lanta`.
 
 ## First use
 
 Before the agent can help, do the very first LANTA login yourself once (LANTA makes you change your password on it):
-open a terminal and type `ssh <your-username>@lanta.nstda.or.th`. Then start your agent and type:
+open a terminal (Windows: Git Bash; macOS: Terminal) and type `ssh <your-username>@lanta.nstda.or.th`. Then start your agent and type:
 
 > set me up to use LANTA
 

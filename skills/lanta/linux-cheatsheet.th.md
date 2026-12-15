@@ -10,7 +10,7 @@
 | `scp` | copy ไฟล์ระหว่างเครื่องเรากับ LANTA (ไฟล์ใหญ่ให้ส่งผ่าน transfer node) | `scp data.zip <user>@transfer.lanta.nstda.or.th:/project/<project-dir>/` |
 | `rsync -rvz` | copy ทั้งโฟลเดอร์ ส่งเฉพาะส่วนที่เปลี่ยน (ห้ามใช้ `-a` บน LANTA เพราะกลุ่มไฟล์จะผิด แล้วไปกินโควตา home) Git Bash ไม่มี rsync มาให้ | `rsync -rvz results/ <user>@transfer.lanta.nstda.or.th:/project/<project-dir>/results/` |
 | `tar czf` / `tar xzf` | รวมไฟล์เล็ก ๆ จำนวนมากเป็นไฟล์เดียวก่อนส่ง (ส่งเร็วกว่ามาก) แล้วค่อยแตกไฟล์ปลายทาง | `tar czf data.tar.gz data/` แล้ว `tar xzf data.tar.gz` |
-| `split -b` | หั่นไฟล์ใหญ่เป็นชิ้น ๆ เพราะ scp ส่งต่อจากจุดที่หลุดไม่ได้ หลุดทีก็เสียแค่ชิ้นเดียว | `split -b 2G -d data.tar.gz data.tar.gz.part-` แล้วต่อกลับด้วย `cat data.tar.gz.part-* > data.tar.gz` |
+| `split -b` | หั่นไฟล์ใหญ่เป็นชิ้น ๆ เพราะ scp ส่งต่อจากจุดที่หลุดไม่ได้ หลุดทีก็เสียแค่ชิ้นเดียว ส่งทุกชิ้นใน `scp` **ครั้งเดียว** (scp แต่ละครั้งคือ login ใหม่ ต้องใช้รหัสจาก Authenticator ใหม่) ห้ามวน scp ทีละชิ้น ถ้าหลุด เทียบชื่อและขนาดกับ `ls -l` บน LANTA แล้วส่งเฉพาะชิ้นที่ขาดหรือสั้น ในคำสั่งเดียวอีกเช่นกัน สูตรเต็ม: [`guide/storage-transfer.md`](guide/storage-transfer.md) | `tar czf - data/ \| split -b 2G -d -a 3 - data.tar.gz.part-` แล้ว `scp data.tar.gz.part-* lanta-transfer:<dir>/` |
 | `sha256sum` | เช็กว่าไฟล์สองฝั่งเหมือนกันทุกไบต์ (เลขที่ได้ต้องตรงกัน) | `sha256sum data.tar.gz` |
 | `wget -c` | โหลดไฟล์จากเน็ต (บน transfer node ตามคู่มือ ThaiSC) `-c` ให้โหลดต่อจากที่ค้างไว้ได้ | `wget -c <url>` |
 | `echo ... > ~/.lanta/otp` | เขียนรหัสจาก Authenticator ลงไฟล์ให้สคริปต์ช่วยเอาไปใช้ พิมพ์รหัสที่ขึ้นในแอปตอนนั้นเลย (เปลี่ยนทุก 30 วินาที) | Git Bash: `echo 123456 > ~/.lanta/otp` PowerShell: `Set-Content -NoNewline -Encoding ascii -Path $HOME\.lanta\otp -Value 123456` |
@@ -30,7 +30,7 @@
 | `tail -n` | ดูบรรทัดท้าย ๆ ของ log งาน (agent ไม่ใช้ `tail -f` เพราะจะค้างไม่จบ) | `tail -n 50 runs/<name>-<jobid>.out` |
 | `scontrol show res` | ดูช่วงปิดปรับปรุงเครื่อง ถ้างานรอด้วยเหตุผล `ReqNodeNotAvail` | `scontrol show res` |
 | `sacctmgr show qos` | ดูเพดานของโปรเจกต์ เช่น รันพร้อมกันได้กี่งาน ใช้ GPU ได้กี่ใบ | `sacctmgr -P show qos <project>` |
-| `sinteract` | ขอเครื่องมาใช้แบบโต้ตอบ (นับเวลาคิดเงินตลอดที่เปิดค้างไว้ ใช้เสร็จต้องพิมพ์ `exit`) ถ้าไม่ใส่ `-p` จะไปลง `compute-devel` ซึ่งเสีย SHr | `sinteract -A <project> -p gpu-limited -G 1 -c 16 -t 00:30:00` |
+| `sinteract` | ขอเครื่องมาใช้แบบโต้ตอบ สำหรับนักวิจัยพิมพ์เองในเทอร์มินัลของตัวเองเท่านั้น (agent ใช้ `sbatch` ผ่าน `free-sbatch` เสมอ) เช็กค่าคิดเงินของ partition ด้วยมือก่อน นับเวลาตลอดที่เปิดค้างไว้ ใช้เสร็จต้องพิมพ์ `exit` ถ้าไม่ใส่ `-p` จะไปลง `compute-devel` ซึ่งเสีย SHr | `sinteract -A <project> -p gpu-limited -G 1 -c 16 -t 00:30:00` |
 | `sbatch --test-only` | ถามคิวว่างานนี้น่าจะได้เริ่มเมื่อไร โดยไม่ส่งงานจริง ไม่เสีย SHr | `sbatch --test-only -A <project> -p gpu-limited --gpus=1 -c 16 -t 10 --wrap=true` |
 | `timeout` | ตัดคำสั่งทิ้งถ้ารันนานเกินที่กำหนด กันคำสั่งค้าง | `timeout 240 git clone <url>` |
 
@@ -68,7 +68,7 @@
 | `chgrp -R` | เปลี่ยนกลุ่มไฟล์ให้เป็นของโปรเจกต์ ไม่งั้นไปกินโควตา home | `chgrp -R <project> <folder>` |
 | `chmod g+s` | ให้ไฟล์ใหม่ในโฟลเดอร์ได้กลุ่มของโปรเจกต์เอง | `chmod g+s <folder>` |
 | `ls -la` | ดูให้ชัดก่อนลบอะไร (ลบแล้วกู้คืนเองไม่ได้) | `ls -la <folder>` |
-| `du -sh` | ดูว่าโฟลเดอร์ไหนกินที่เยอะ (ดูเฉพาะโฟลเดอร์ของเราเอง ไฟล์ของคนอื่นห้ามลบ) | `du -sh <folder>/* \| sort -h \| tail` |
+| `du -sh` | ดูว่าโฟลเดอร์ไหนกินที่เยอะ รวมไฟล์ที่ขึ้นต้นด้วยจุด (cache มักซ่อนอยู่ในนั้น) ดูเฉพาะโฟลเดอร์ของเราเอง ไฟล์ของคนอื่นห้ามลบ | `du -sh <folder>/.[!.]* <folder>/* 2>/dev/null \| sort -h \| tail` (home: `du -sh ~/.[!.]* ~/*`) |
 | `export LD_LIBRARY_PATH=...` | แก้ error `libcudart.so.13` ตอนใช้ `PrgEnv-nvidia` กับ `cuda/12.X` (จากประกาศ Update Notice #2/2026) | `export LD_LIBRARY_PATH=$CRAY_LD_LIBRARY_PATH:${LD_LIBRARY_PATH}` |
 
 ## คำที่เจอบ่อย

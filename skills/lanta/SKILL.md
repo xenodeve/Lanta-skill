@@ -41,8 +41,10 @@ because it is written for you, the agent.
 - [ ] **Does the work finish inside `-t`?** The partition's maximum is a hard wall (`gpu-limited` / `compute-limited`: 1 day;
       read). Work that may need longer saves checkpoints and goes as a chain of jobs (section 6e); a paid partition with a
       longer maximum only with the approver's OK.
-- [ ] Interactive (`sinteract`, `salloc`): not covered by the guard. Check the partition's weights by hand first
-      (`scontrol show partition <p> -o | grep -o 'TRESBillingWeights=[^ ]*'`, every weight 0), and name the partition:
+- [ ] **The agent never uses `sinteract` or `salloc`; it uses `sbatch` through `free-sbatch`** (ours). A pending
+      interactive request blocks the helper's single shell until it starts (the `gpu-limited` queue can take hours), and
+      the guard does not cover it. `sinteract` is for the researcher in their own terminal only, after the manual weights
+      check (`scontrol show partition <p> -o | grep -o 'TRESBillingWeights=[^ ]*'`, every weight 0) and with `-p` named:
       **`sinteract` with no `-p` lands on `compute-devel`, which is paid** (guide p.507150345).
 - [ ] At most 16 CPUs and 128 GB per GPU (on a paid partition more raises the bill, section 3).
 - [ ] `-A <project>` set.
@@ -154,8 +156,9 @@ policy page, and follow the newer text. Tell the researcher before an action thi
 3. **Always `sbatch <script>`, never `bash <script>` or `./<script>`** (those run it on the login node) (guide §2.7). Inside a
    job use `srun` (not `mpirun`/`mpiexec`/`aprun`) (guide §2.7).
 4. **Never run anything on a compute node outside a job**: "Directly running job to computing unit(s) is NOT allowed"
-   (guide §0). (ours) So no `ssh` into a node to start work; use `sbatch`, or `sinteract`/`salloc` for an interactive job,
-   which bills for its whole time like any job (ours: the guide implies it, §4.4).
+   (guide §0). (ours) So no `ssh` into a node to start work; the agent uses `sbatch` (through the guard for a free
+   partition). An interactive job (`sinteract`/`salloc`) bills for its whole time like any job (ours: the guide implies
+   it, §4.4) and is the researcher's own tool, typed in their own terminal, never the agent's ("Before every sbatch").
 5. **No cron jobs on the frontend, not even of permitted commands** (guide §1.5). (ours) A watcher that polls the queue runs
    on the researcher's own computer, through the open session, never as a cron or a background loop on LANTA.
 6. (ours) **No long-running process left on a login node**: no `nohup ... &`, no server, no notebook, no background loop.
@@ -298,6 +301,10 @@ Do these in order with the researcher, saying what each step is for. Never overw
 `templates/` folder (`<skill>` below = the folder this SKILL.md is in, e.g. `~/.claude/skills/lanta`).
 
 **0. Prerequisites (the researcher does these, not you; ask which are done):**
+- **Windows only, first of all: Git for Windows** (https://git-scm.com/download/win, the default options). It brings
+  "Git Bash" and `ssh`; every later step that says "open Git Bash" needs it, and so does the agent's helper. Check: the
+  Start menu has "Git Bash", or in PowerShell `Get-Command git, ssh` finds both. Installing it is their decision on their
+  computer (it may need an administrator); the agent does not install it for them (ours).
 - **A ThaiSC portal account** on https://thaisc.io (sign up, verify the email, an identity check with the Thai ID card)
   (guide §9.1). It is **not** a LANTA account: "ThaiSC user account is NOT LANTA HPC account" (guide §9.1).
 - **Membership of a project.** The project's PI submits the proposal, then invites members from the portal ("Add a Team
@@ -311,9 +318,12 @@ Do these in order with the researcher, saying what each step is for. Never overw
   (guide §9.5); a self-service reset page is not stated in the guide (unknown: ask support). The portal password is a
   separate one (guide §1.1).
 - **The very first login must be by hand**, because LANTA forces a password change on it (`Current password:`, `New password:`,
-  `Retype new password:`, guide p.394559489), which no script may answer: `askpass.sh` answers every prompt containing "pass"
-  with the stored password, so it would set the old password as the new one (ours).
-  Tell them to open a terminal (Windows: "Git Bash"; macOS: "Terminal") and type `ssh <user>@lanta.nstda.or.th`, then the
+  `Retype new password:`, guide p.394559489), which no script may answer. The template `askpass.sh` stops ssh on any prompt
+  with `new`, `again`, `retype`, `expire`, `change` or `current` in it (section 1); an older copy without that branch
+  answers every prompt containing "pass" with the stored password, so it would send the old password as the new one (ours).
+  The same holds later: if LANTA ever asks to change an expired password, the helper's login stops and the researcher
+  does the change by hand in their own terminal, then writes the new password into the password file (step 4).
+  Tell them to open a terminal (Windows: "Git Bash", from the first item of this step; macOS: "Terminal") and type `ssh <user>@lanta.nstda.or.th`, then the
   password, the 6-digit code, and the new password twice (guide §1.3). Ask them whether this is done. Before they type the
   password the first time, ssh shows the host key fingerprint and asks `yes/no`: see section 6g, "Security".
 - **After one failed login, stop and ask the human.** Never retry a login in a loop, by hand or by script: how many failures
@@ -333,7 +343,7 @@ Do these in order with the researcher, saying what each step is for. Never overw
   when no code arrives within 3 minutes. An empty answer would count as a failed login.)
 
 **1. Check the tools** (read-only): `ssh -V`, `bash --version`. On Windows the agent's shell must be Git Bash (comes with
-"Git for Windows"); if missing, ask them to install it from git-scm.com. On Windows, also note: Git Bash has no `rsync`
+"Git for Windows", step 0); if missing, stop here and ask them to install it from git-scm.com. On Windows, also note: Git Bash has no `rsync`
 (use `scp`). Check where the skill is installed and that the agent can keep a background process ("Local setup", above).
 
 **2. The local folder and helpers:**
@@ -360,9 +370,13 @@ with a placeholder, readable only by them:
 ```
 [ -e ~/.lanta.env ] || { printf "LANTA_PASS='PUT_PASSWORD_HERE'\n" > ~/.lanta.env; chmod 600 ~/.lanta.env; }
 ```
-Then tell them: "Open this file in your own editor (Windows: `notepad %USERPROFILE%\.lanta.env`; macOS:
-`open -e ~/.lanta.env`), replace `PUT_PASSWORD_HERE` with your LANTA password, keep the quotes, save. If your password
-contains a `'`, write it as `'\''`." Then check it was filled **without reading it**:
+Then tell them: "Open this file in your own editor (Windows, in Git Bash: `notepad "$USERPROFILE/.lanta.env"`; in
+PowerShell: `notepad "$HOME\.lanta.env"`; in the old Command Prompt: `notepad %USERPROFILE%\.lanta.env`; macOS:
+`open -e ~/.lanta.env`), replace `PUT_PASSWORD_HERE` with your LANTA password, keep the quotes, save. Use the **new**
+password, the one you set at your first login (step 0), not the one from ThaiSC's account email. If your password
+contains a `'`, write it as `'\''`. Save as UTF-8 (Notepad's default), not 'UTF-8 with BOM'." The forms differ because
+`%USERPROFILE%` is expanded only by the Command Prompt; Git Bash and PowerShell print it literally (ours: shell syntax,
+not tried on every Windows version). Then check it was filled **without reading it**:
 `grep -c PUT_PASSWORD_HERE ~/.lanta.env` → `0` means filled. You never open, print, copy or upload this file, and you do
 not read it later either. (It lives outside every repository; never `git add` it.)
 
@@ -480,7 +494,17 @@ so the human types one Authenticator code per session.
 - **A password file** outside every repository (e.g. one line `LANTA_PASS='...'`), filled by the account owner, readable only
   by them. Hard rule 1 applies.
 - **An `SSH_ASKPASS` script** (set `SSH_ASKPASS=<script>` and `SSH_ASKPASS_REQUIRE=force`; no `DISPLAY` needed with `force`;
-  ssh options `-T -o BatchMode=no -o PreferredAuthentications=keyboard-interactive,password`). Logic:
+  ssh options `-T -o BatchMode=no -o PreferredAuthentications=keyboard-interactive,password`). Logic, checked in this
+  order on the prompt text with any `user@host` token removed first (so a username that happens to contain "new" or
+  "code" cannot steer it):
+  - prompt contains `new`, `again`, `retype`, `expire`, `change` or `current` (case-insensitive) → a password change or
+    confirmation (LANTA forces one at the first login, and may when a password expires): stop the calling ssh (below)
+    without answering, with a Thai + English message that the account owner must log in by hand in their own terminal,
+    set the new password there, and then put the **new** password into the password file (ours). Without this branch the
+    `pass` branch below would answer "New password:" and "Retype new password:" with the stored old password again and
+    again. Tested locally only (2026-12-15, ours): `"New password: "`, `"Retype new password: "`, `"Current password: "`
+    and an "expired ... change" prompt stopped the caller and printed no password; `"<user>@host's password:"` still
+    answered from the password file;
   - prompt contains `otp`, `code`, `token`, `verification` or `2fa` (case-insensitive) → wait up to 180 s for the file
     `~/.lanta/otp` (it holds the Authenticator code; the name is kept so working setups do not break), print its content,
     delete it; no file after 180 s → stop the calling ssh (below);
@@ -732,13 +756,21 @@ per-user limit (read).
 2. Home full although your files are in the project? Wrong group: `R 'ls -la <dir>'`; files in the project must carry the
    project's group (guide p.394166275: `chgrp -R <project> <folder>`, and `chmod g+s <folder>` so new files inherit it).
    Change only your own files.
-3. Find what is big, **in your own folders only**: `R 'du -sh <F>/* 2>/dev/null | sort -h | tail -n 20'`; many files:
-   `R 'du --inodes -s <F>/* 2>/dev/null | sort -n | tail -n 20'` (GNU du; generic, not tried on LANTA). Caches are frequent culprits
-   (`~/.cache/pip`, `~/.conda/pkgs`, Hugging Face caches): move them to the project dir with `PIP_CACHE_DIR`,
-   `CONDA_PKGS_DIRS`, `HF_HOME` (ours).
+3. Find what is big, **in your own folders only, dotfiles included** (caches hide in `~/.cache`, `~/.conda`):
+   home: `R 'du -sh ~/.[!.]* ~/* 2>/dev/null | sort -h | tail -n 20'`; a project folder:
+   `R 'du -sh <F>/.[!.]* <F>/* 2>/dev/null | sort -h | tail -n 20'`; many files:
+   `R 'du --inodes -s <F>/.[!.]* <F>/* 2>/dev/null | sort -n | tail -n 20'` (GNU du; generic, not tried on LANTA).
+   Caches are frequent culprits (`~/.cache/pip`, `~/.conda/pkgs`, Hugging Face caches). **Do not `mv` them to the
+   project dir:** on the same Lustre `mv` only renames, the files keep your user group and still count against the home
+   quota (guide/faq-troubleshooting.md, "Incorrect storage quota"). Instead (ours): clear what can be re-made
+   (`pip cache purge`; `conda clean -a -y` after `module load Miniforge3/25.3.0-3`; unused models under
+   `~/.cache/huggingface/hub`), point new caches at the project (`PIP_CACHE_DIR`, `CONDA_PKGS_DIRS`, `HF_HOME`), and for
+   what must be kept, copy then delete the original (`cp -r`, check size and group, then `rm -r` with the full path). Every
+   deletion still needs the researcher's yes (step 4). The recipe: [`guide/storage-transfer.md`](guide/storage-transfer.md),
+   "home เต็มเพราะ cache".
 4. Show the researcher the list; delete only their own files, only with their yes (section 6g, "Deleting").
 5. The project line full because of **other members' files**: you do not delete or move them, even if the researcher says
-   yes; their "yes" covers only their own files. List what you can see (`du -sh` of the top folders, the owner from
+   yes; their "yes" covers only their own files. List what you can see (`du -sh /project/<project-dir>/.[!.]* /project/<project-dir>/* 2>/dev/null` for the top folders, dotfiles included; the owner from
    `ls -la`) for the researcher to send to those owners or the PI. More space: the PI asks ThaiSC on the portal (up to 5
    working days, guide p.394264577).
 
@@ -774,8 +806,12 @@ download (a 4-bit 27B GGUF is ~15 GB; bf16 checkpoints of large models are 50-60
   (`defaults`/`anaconda` cause the `[Errno 101] Network is unreachable` failure and need a paid licence). Everything about
   Python, PyTorch, the shared models, Jupyter and containers: section 6d.
 - Module commands (guide §2.1): `module avail <name>`, `module spider <name>`, `module load <name>/<version>`, `module list`,
-  `module purge` (then `module reset` restores the login set). Start a job script with `module purge` and load the same
-  versions you built with (guide §2.1). Do not put module or search paths in `~/.bashrc` ("could lead to internal
+  `module purge` (then `module reset` restores the login set). Start a job script with one of the two, by this one rule
+  (ours; the guide uses both): a job that uses Cray MPI (`cray-mpich`, the `cc`/`CC`/`ftn` wrappers, `srun` over several
+  tasks or nodes) starts with **`module reset`**, because `module purge` also unloads `craype-network-ofi`, `libfabric`,
+  `cray-mpich` and `craype-x86-milan` (the guide's MPI examples, untried here); every other job (`gcc-native` + `cuda`,
+  `Miniforge3`, `Apptainer`) starts with **`module purge`** (read: the build and smoke jobs). Then load the same versions
+  you built with (guide §2.1). A 4-node MPI example: [`guide/compilers-mpi.md`](guide/compilers-mpi.md). Do not put module or search paths in `~/.bashrc` ("could lead to internal
   conflicts", guide §2.1).
 - The toolchain modules `cpeGNU` / `cpeCray` / `cpeIntel` go up to 25.03 although the default CPE is 26.03: never write a
   `cpeXXX/26.03` (guide p.383582209; verify: `module -t avail cpeGNU cpeCray cpeIntel`).
@@ -882,11 +918,13 @@ value wins, and this SKILL.md already carries the corrections). Read it for anyt
    runs on the frontend. GPU options as the guide writes them:
    `-p gpu -N 1 --gpus-per-node=<n> --ntasks-per-node=<n> -c 16 -t <hh:mm:ss> -A <project> -J <name>` (`-p gpu` is
    **paid**; for the free partition write `-p gpu-limited`). Use `srun` inside the job for multi-task launches (never
-   `mpirun`/`mpiexec`). Interactive work: `sinteract -A <project> -p gpu -G 1 -c 16 -t 01:00:00` is **paid** (approved like
-   any job; it bills the whole time the shell is open, used or not); `sinteract` defaults to 1 core on `compute-devel`
-   (paid) for 30 min, and with `-p gpu` and no `-t` holds 6 h (guide §4.4). The guard does not cover `sinteract`/`salloc`: on
-   a free partition check the weights by hand first, `scontrol show partition gpu-limited -o | grep -o 'TRESBillingWeights=[^ ]*'`
-   (every weight 0), then `sinteract -A <project> -p gpu-limited -G 1 -c 16 -t 00:30:00`, and the billing check of rule 3.
+   `mpirun`/`mpiexec`). **Interactive work is not the agent's route** ("Before every sbatch"): the agent sends a short
+   batch job instead. If the researcher wants an interactive shell, they type it in their own terminal:
+   `sinteract -A <project> -p gpu -G 1 -c 16 -t 01:00:00` is **paid** (approved like any job; it bills the whole time the
+   shell is open, used or not); `sinteract` defaults to 1 core on `compute-devel` (paid) for 30 min, and with `-p gpu` and
+   no `-t` holds 6 h (guide §4.4). The guard does not cover `sinteract`/`salloc`: on a free partition they check the
+   weights by hand first, `scontrol show partition gpu-limited -o | grep -o 'TRESBillingWeights=[^ ]*'` (every weight 0),
+   then `sinteract -A <project> -p gpu-limited -G 1 -c 16 -t 00:30:00`, and the billing check of rule 3.
 8. **Watch:** `squeue -u $USER` / `squeue -j <id>`, `scontrol show job <id>`, the `-o` log file. States and pending
    reasons, with what to do: section 6e.
 9. **Stop as soon as the question is answered:** `scancel <id>`.
@@ -943,11 +981,24 @@ showed, so the change in `sbalance` stays the check of what was really spent).
   - **Many small files** (a dataset folder, an env): pack them first, `tar czf data.tar.gz <folder>` (or `tar cf` for
     data that is already compressed); one file goes much faster than thousands, and costs one inode. Unpack on LANTA:
     small ones on the frontend (`tar xzf`); a big archive as a `compute-limited` job (unpacking is heavy I/O).
-  - **Very big files** (many GB): `scp` cannot resume a broken transfer, so split first: `split -b 2G -d data.tar.gz
-    data.tar.gz.part-` gives `...part-00`, `-01`, ...; send the parts (a dropped connection costs one part, sent again);
-    join on LANTA with `cat data.tar.gz.part-* > data.tar.gz`, then delete the parts (with the researcher's yes).
-  - **Verify**: `sha256sum <file>` on their computer and on LANTA must print the same hash. On LANTA, a few GB is fine on
-    the frontend; for tens of GB put `sha256sum` in a short `compute-limited` job.
+  - **Very big files** (many GB): `scp` cannot resume a broken transfer, so split first, straight from `tar` so no
+    full-size archive sits on their disk: `tar czf - <folder> | split -b 2G -d -a 3 - data.tar.gz.part-`, then
+    `ls -l data.tar.gz.part-* > parts.list` and `sha256sum data.tar.gz.part-* > parts.sha256`. **Their computer needs free
+    disk equal to the archive's size** (the parts wait there until sent); check `df -h .` first.
+  - **Send all the parts in ONE scp**: `scp data.tar.gz.part-* parts.sha256 lanta-transfer:<dir>/`. Every `scp` is a new
+    login and needs a new Authenticator code, and how many failed logins lock the account is unknown (section 9): **never
+    loop `scp` once per part.** If the connection drops, compare the parts on LANTA with `R 'ls -l <dir>'` against
+    `parts.list` (names **and** sizes: a part cut off mid-transfer exists but is short), then resend only the missing or
+    short parts, again in one `scp` (`scp data.tar.gz.part-017 data.tar.gz.part-042 lanta-transfer:<dir>/`).
+  - **Verify and unpack as a job**: `sha256sum -c parts.sha256` then `cat data.tar.gz.part-* | tar xzf - -C <dest>`
+    (no joined copy, so no double space), in a free `compute-limited` job:
+    [`templates/job-unpack.sbatch`](templates/job-unpack.sbatch). A few GB may be checked on the frontend. Delete the
+    parts afterwards only with the researcher's yes. Full recipe, resume steps and the 300 GB case (about 6-7 hours at the
+    ~13 MB/s measured once): [`guide/storage-transfer.md`](guide/storage-transfer.md), "ส่งไฟล์ใหญ่".
+  - **Training on millions of small files**: keep them packed (WebDataset tar shards, HDF5, Arrow/Parquet, LMDB) and
+    read the packs directly; if the code needs loose files, unpack inside the job to `$TMPDIR` after
+    `module load use-local-tmp/1.0` (node-local NVMe, deleted at job end) or to `/scratch` (purged after 30 days), never
+    loose in `/project` (Lustre is slow on many small files, and each one costs an inode) (ours; same guide section).
   - **rsync**: not in Git Bash by default. Alternatives on Windows: MobaXterm's SFTP (above), or `rsync -rvz` inside WSL
     (untried). On macOS / Linux `rsync -rvz --partial` resumes (generic). Always `-rvz`, **never `-a`** (guide p.259883051:
     `-a` gives "permission denied" / "disk quota exceeded" because of the project dirs' setgid group).
@@ -987,7 +1038,7 @@ the expected SHr (section 3, worked examples) and baht. Then `R 'cd <F> && sbatc
 
 **Cancel a job.** `R 'scancel <id>'`. Ask first (it throws away the work so far), unless the free-job billing check failed.
 
-**Clean up.** List first: `R 'du -sh <F>/* | sort -h | tail'`, `R 'myquota'`. Delete only with the researcher's yes, and only
+**Clean up.** List first: `R 'du -sh <F>/.[!.]* <F>/* 2>/dev/null | sort -h | tail'`, `R 'myquota'`. Delete only with the researcher's yes, and only
 under their own sub-folder (never another member's files, never shared `models/` without the owner); the deletion rules of
 section 6g hold (no undelete). `/scratch` is purged after 30 days without access anyway (section 4). At the end of a
 session: the checklist of section 6g, "Sessions".
@@ -1149,6 +1200,19 @@ Pulling on the frontend is permitted (guide §1.5) within 5 minutes; a big image
 this skill) or pull/build it on their own computer and scp the `.sif` (tested route). In the job:
 `apptainer exec --nv -B $PWD:$PWD <image>.sif python3 <file>.py` (`--nv` gives the container the GPU; `-B` binds a folder,
 guide §3.4). The guide's examples use `-p gpu` (paid): write `-p gpu-limited` for the free partition.
+Where the `.sif` goes, and Docker Hub (ours; details in [`guide/containers.md`](guide/containers.md), "ภาพจาก Docker Hub"):
+- save images under the project, `/project/<project-dir>/<F>/containers/<name>.sif` (not home: 100 GB; not `/scratch`:
+  purged after 30 days); pin a tag, never `latest`;
+- without WSL2 or admin rights on their computer: pull on the frontend if the download ends within 5 minutes
+  (`timeout 280 apptainer pull ...` through `run ... 300`), else on the transfer node in the researcher's own terminal
+  (ThaiSC's route, untried). **A `compute-limited` job cannot pull**: the nodes have no internet; a job can only build
+  from files already on LANTA (a local `.sif` or sandbox);
+- private images: the researcher sets `APPTAINER_DOCKER_USERNAME` and `APPTAINER_DOCKER_PASSWORD` (a read-only Docker
+  Hub access token, not the account password) in their own terminal for that one pull, then `unset`s them; never in a
+  file the agent reads, a job script, `LOCAL.md`, the repository or the chat;
+- Docker Hub limits pulls per time window (anonymous pulls counted per IP address, which LANTA's users probably share);
+  on `toomanyrequests` / HTTP 429: pull with the token, use another registry (`nvcr.io`, `ghcr.io`, `quay.io`), or retry
+  once later, never in a loop. Current numbers: https://docs.docker.com/docker-hub/usage/.
 
 **Jupyter** (read: the official example `/project/common/Miniforge3/Jupyter_GPU/Jupyter_Script.sh`; not run with this skill).
 A notebook never runs on a login node; it runs as a batch job, reached through an ssh tunnel:
@@ -1225,9 +1289,19 @@ wait "$PID"; rc=$?
 if [ "$rc" -gt 128 ]; then wait "$PID"; rc=$?; fi   # the trap cut the first wait short: wait for the save
 exit "$rc"
 ```
-The next part is the same script with one more line, `#SBATCH --dependency=afterany:<previous-id>` (Slurm: start after that
-job ends, in any state), submitted through the guard like any free job: `free-sbatch` passes no options to `sbatch`, so
+The next part is the same script with one more line, `#SBATCH --dependency=afterok:<previous-id>` (Slurm: start only if
+that job ended `COMPLETED`; `afterany` = in any state, see the rules below), submitted through the guard like any free job: `free-sbatch` passes no options to `sbatch`, so
 `--dependency` and `--array` go in `#SBATCH` lines; every part gets its own ledger line.
+**Long training, the rules (ours; full recipe in [`guide/slurm-jobs.md`](guide/slurm-jobs.md), "งานยาวกว่า 1 วัน"):**
+- the program saves regularly and on the warning signal, then **exits 0** (a Hugging Face `Trainer`: `save_steps`,
+  `resume_from_checkpoint=get_last_checkpoint(...)`, and a callback that sets `control.should_save` and
+  `control.should_training_stop` when SIGUSR1 arrives); it writes a `DONE` file when training is finished;
+- chain with **`afterok`** by default (a clean save-and-stop is `COMPLETED`, so the chain goes on; a crash stops it) plus
+  `--kill-on-invalid-dep=yes`; `afterany` only when the program cannot stop cleanly, and then only with a stop condition
+  (the `DONE` file, a fixed number of parts, and a check that the checkpoint step advanced);
+- **submit the whole chain in one connected session** (one `R` command that submits part 1, then writes and submits each
+  next part with `#SBATCH --dependency=afterok:<previous id>`), never a new login each day to submit the next part;
+- never `exit` inside a helper `run`: it closes the one shell.
 
 **Many similar jobs: arrays** (guide §4.5). `#SBATCH --array=0-99%10` (indices 0-99, at most 10 at once);
 `$SLURM_ARRAY_TASK_ID` picks the input; `-o <F>/runs/%x-%A_%a.out`. The highest index is 1000 (`MaxArraySize` 1001, read).

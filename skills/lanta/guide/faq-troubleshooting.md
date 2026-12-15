@@ -120,4 +120,4 @@ verify: `squeue -u $USER -o '%i %T %r'`
 - ถ้าไม่รีบ: ไม่ต้องทำอะไร job จะรันเองเมื่อ node ว่าง
 - ส่งใหม่ของ agent ผ่าน `free-sbatch` ไป partition ฟรีเหมือนเดิม [ของเรา / ours]
 - job ถูกฆ่าตรงเวลา `-t` พอดี (OverTimeLimit 0) จึงควรมี checkpoint (`../SKILL.md` §6e) [อ่านสดแล้ว / read live]
-ดู `../SKILL.md` §6f แถว `ReqNodeNotAvail, Reserved for maintenance`
+ดู `../SKILL.md` §6e ตาราง "Why a job waits" แถว `ReqNodeNotAvail, Reserved for maintenance`

@@ -23,7 +23,8 @@
   - `module overview` (หรือ `ml ov`) สรุปชื่อพร้อมจำนวน version; `module help <name>`, `module show <name>/<ver>` ดูว่า module ตั้งค่าอะไร
   - `module keyword <คำ>` ค้นจากคำอธิบาย
   [จากคู่มือ ยังไม่ได้ลอง / guide, untried] (`module -t` และ `module show` เป็นของ Lmod ทั่วไป [ของเรา / ours])
-- ใน job script: ขึ้นต้นด้วย `module purge` (หรือ `module reset` ถ้าต้องการชุด default) แล้วโหลด module **ชุดเดียวกัน version เดียวกันกับตอน build** ทีละบรรทัด ห้ามใส่ `module load` หรือ path ไว้ใน `~/.bashrc` เพราะจะชนกันเมื่อมีหลาย software chain [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
+- ใน job script: ขึ้นต้นด้วย `module purge` หรือ `module reset` (เลือกตามกฎข้างล่าง) แล้วโหลด module **ชุดเดียวกัน version เดียวกันกับตอน build** ทีละบรรทัด ห้ามใส่ `module load` หรือ path ไว้ใน `~/.bashrc` เพราะจะชนกันเมื่อมีหลาย software chain [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
+- **กฎเดียวของ skill นี้ เรื่อง `module reset` กับ `module purge` ในบรรทัดแรกของ job** [ของเรา / ours] (คู่มือใช้ทั้งสองแบบปนกัน: ตัวอย่าง MPI ใช้ `module reset`, template ห้าส่วนใช้ `module purge`): งานที่ใช้ MPI ของ Cray (`cray-mpich`, compiler wrapper `cc` / `CC` / `ftn`, รันด้วย `srun` หลาย task หรือหลาย node) ขึ้นต้นด้วย `module reset` เพราะ `module purge` ถอด `craype-network-ofi`, `libfabric`, `cray-mpich` และ `craype-x86-milan` ที่ MPI ต้องใช้ออกไปด้วย แล้วค่อย `module load` ชุดเดียวกับตอน build [จากคู่มือ ยังไม่ได้ลอง / guide, untried]; งานอื่นที่โหลดชุดของตัวเองครบ (`gcc-native` + `cuda`, `Miniforge3`, `Apptainer`) ขึ้นต้นด้วย `module purge` แล้ว `module load` (แบบนี้ใช้ใน job จริงแล้ว เช่น build และ smoke job ใน SKILL.md §6, §6d) [อ่านสดแล้ว / read live]
 - `module load` ที่อยู่ใน pipe (`... | module load x`) ไม่มีผลกับ shell หลัก ให้เขียนแยกบรรทัด [อ่านสดแล้ว / read live]
 - เลือกทางเดียวต่อ software หนึ่งตัว: ติดตั้งเอง (manual / EasyBuild) หรือ conda env หรือ container อย่าผสมกัน (library ชนกัน) [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
 - หลัง maintenance ทุกครั้ง อ่าน Update Notice ของ ThaiSC (p.814153735) แล้วเช็ค module ที่ job ของเราโหลดใหม่ เพราะมีการลบ/เปลี่ยนชื่อ module (เช่น `cudatoolkit` → `cuda`, `libfabric/1.22.0` ถูกลบ) [จากคู่มือ ยังไม่ได้ลอง / guide, untried]
@@ -118,7 +119,7 @@ verify: https://thaisc.atlassian.net/wiki/spaces/LANTA/pages/394264577
 สิ่งที่ agent ทำได้และไม่ควรทำ [ของเรา / ours]:
 - agent ไม่ส่งอีเมลแทนใคร ให้ร่างข้อความให้นักวิจัย แล้วบอกว่า PI ต้องเป็นคนส่ง
 - ร่างไม่ใส่รหัสผ่านหรือรหัสจาก Authenticator; ใส่แค่ชื่อ, username, ชื่อโครงการ, software
-- ก่อนเขียน job ที่ใช้ Amber/VASP/Gaussian ให้เช็คก่อนว่ามีสิทธิ์แล้ว: `id` (ดูว่ามี group ของ software นั้นหรือไม่; ชื่อ group ไม่ได้เขียนในคู่มือ) และ `module spider <name>/<ver>`; ถ้าไม่แน่ใจให้ถามนักวิจัยหรือ ThaiSC อย่าลองรันเพื่อดูว่าผ่านไหมบน partition ที่เสียเงิน
+- ก่อนเขียน job ที่ใช้ Amber/VASP/Gaussian ให้เช็คก่อนว่ามีสิทธิ์แล้ว: `id -nG` (ดูว่ามี group ของ software นั้นหรือไม่; หน้า VASP p.260440082 บอกชื่อ group ไว้: `vasp` สำหรับ 6.3.2 และ 6.4.3, ต้องมีทั้ง `vasp` และ `vasp65` สำหรับ 6.5.1 ดู `apps-chemistry-cae.md` หัวข้อ VASP; หน้าขอสิทธิ์ p.307986433 และหน้าอื่นไม่ได้บอกชื่อ group ของ Amber และ Gaussian) และ `module spider <name>/<ver>`; ถ้าไม่แน่ใจให้ถามนักวิจัยหรือ ThaiSC อย่าลองรันเพื่อดูว่าผ่านไหมบน partition ที่เสียเงิน
 - อย่าติดตั้ง software ที่มี license เอง ถ้าไม่ได้ license ถูกต้อง: คู่มือ (หน้า proposal) เขียนว่าการติดตั้ง software โดยไม่ได้รับอนุญาตห้ามเด็ดขาด (`../reference-official-guide.md` §2.7)
 
 verify: `module -t avail VASP` · `module -t avail Gaussian` · `module -t avail Amber` · `id`
