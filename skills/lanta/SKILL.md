@@ -400,6 +400,29 @@ Partition 1,000,000, Age 100,000, FairShare 100,000, QOS 50,000, JobSize 10,000)
 often (4 between 2026-12-15 and 12-29): `scontrol show reservation`. `PriorityFlags=MAX_TRES`,
 `AccountingStorageEnforce=associations,limits,safe` **(read)**.
 
+**Why free-partition jobs start fast (read 2026-12-16; the cause is inferred, re-check it):**
+- **FairShare is the deciding term.** It is worth up to 100,000 points; Age adds only a few thousand. An account that has used
+  little against its share gets FairShare 1.0, the full 100,000, and goes to the head of the queue.
+  - Pending jobs in `gpu-limited` had a FairShare factor of median 9,241 (min 901, max 100,000); only 3 of 297 had it full.
+  - Many "pending" jobs never compete: 221 of 488 in `gpu-limited` waited on a Dependency, 205 of 469 in `compute-limited`
+    on MaxJobsPerAccount.
+- **Free jobs appear not to count as usage.** An account that ran only on `gpu-limited` / `compute-limited` for two days
+  still read `RawUsage 0`, `EffectvUsage 0.000000`, `FairShare 1.000000` (`sshare -A <account> -a -o
+  Account,RawShares,NormShares,RawUsage,EffectvUsage,FairShare`).
+  - The likely reason: usage is charged by billing TRES (`PriorityFlags=MAX_TRES`), and the free partitions bill 0.
+  - **Inferred, not stated by ThaiSC.** If `RawUsage` rises while an account uses only free partitions, this is wrong.
+    Check it before relying on it.
+- **Paid jobs do count.** Paid `gpu` / `compute` jobs raise RawUsage. An allocation shared by several repos then lowers
+  everyone's FairShare. Usage halves every 7 days (`PriorityDecayHalfLife=7-00:00:00`); priority is recomputed every
+  5 min (`PriorityCalcPeriod`).
+- **What still makes a job wait:** no free GPU node at the moment (one job waited 34 min); the account's concurrent caps
+  (5 jobs on `compute-limited`, GPU cap per account); other jobs that also have FairShare 1.0; and the 1-day wall.
+- **Measured waits, one account, 2026-12-15/16** (`sacct -X -o Submit,Start`): 25 jobs. Most started in 4-30 s on both
+  free partitions. The longest waits were 34 min (`gpu-limited`, a busy evening), and 5.6 and 7 min (`compute-limited`).
+  `sbatch --test-only`'s start time is an upper bound: jobs started at once against estimates hours later.
+- **Never estimate a wait from this.** Read `squeue -p <part> -h -t PD`, the pending reasons (`squeue -h -t PD -o %r | sort |
+  uniq -c`) and `sprio -p <part>` before each submit.
+
 ## 3. Budget, billing and price
 
 **Your allocation:** `sbalance` shows it (Allocation, Used, Remaining in SHr). The project QoS (named like the account) holds
