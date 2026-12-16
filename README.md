@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-![ซูเปอร์คอมพิวเตอร์ LANTA ของ ThaiSC / สวทช.](assets/lanta.jpg)
+![ซูเปอร์คอมพิวเตอร์ LANTA ของ ThaiSC / สวทช.](assets/lanta-supercomputer.jpg)
 
 skill สำหรับ AI coding agent (Claude Code, Codex หรือ agent อื่นที่ทำงานคล้ายกัน) ที่ช่วยให้นักวิจัยใช้ **LANTA**
 ซูเปอร์คอมพิวเตอร์ของ ThaiSC / สวทช. ได้ โดยไม่ต้องคล่อง Linux, ssh หรือ Slurm มาก่อน agent พิมพ์คำสั่งให้และอธิบายว่าแต่ละคำสั่งทำอะไร
