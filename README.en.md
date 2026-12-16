@@ -2,6 +2,8 @@
 
 [ภาษาไทย](README.md)
 
+![LANTA supercomputer at ThaiSC / NSTDA](assets/lanta.jpg)
+
 A skill for AI coding agents (Claude Code, Codex and similar) that lets a researcher drive their work on **LANTA**, the
 ThaiSC / NSTDA supercomputer, without having to know Linux, ssh or Slurm well. The agent types the commands and explains
 them; you decide what to run and type only what must be yours: your password (into a file on your own computer) and the
